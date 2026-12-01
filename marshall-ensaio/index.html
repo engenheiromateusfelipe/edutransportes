@@ -1,0 +1,1126 @@
+<title>Ensaio Marshall 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+/* Layout: painel 3D à esquerda, controles à direita, curva Marshall abaixo */
+:root {
+  --bg:      #090d13;
+  --bg2:     #111820;
+  --bg3:     #182030;
+  --fg:      #e2eaf4;
+  --fg2:     #7a90aa;
+  --fg3:     #3a4a60;
+  --accent:  #00d4ff;
+  --accent2: #ff7c20;
+  --good:    #3dca6e;
+  --border:  #1e2d40;
+  --shadow:  rgba(0,212,255,0.08);
+  --font-h:  'Space Grotesk', system-ui, sans-serif;
+  --font-b:  'Inter', system-ui, sans-serif;
+  --font-m:  'JetBrains Mono', monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:  #f2f5f8; --bg2: #ffffff; --bg3: #e8ecf2;
+    --fg:  #1a2535; --fg2: #4a607a; --fg3: #9aaabb;
+    --border: #d0dae8; --shadow: rgba(0,100,160,0.07);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg:  #f2f5f8; --bg2: #ffffff; --bg3: #e8ecf2;
+  --fg:  #1a2535; --fg2: #4a607a; --fg3: #9aaabb;
+  --border: #d0dae8; --shadow: rgba(0,100,160,0.07);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-b);
+  font-size: 13px;
+  line-height: 1.5;
+  padding-left:  max(16px, env(safe-area-inset-left,  0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.logo {
+  font-family: var(--font-h);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+  color: var(--accent);
+}
+.logo em { font-style: normal; color: var(--fg2); font-weight: 400; font-size: 12px; margin-left: 8px; }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; }
+.badge {
+  font-family: var(--font-m);
+  font-size: 10px;
+  color: var(--fg2);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+/* ── Main grid ───────────────────────────────────────────── */
+.main {
+  display: grid;
+  grid-template-columns: 1fr 268px;
+  gap: 12px;
+  padding: 12px 0 0;
+  flex: 1;
+  align-items: start;
+}
+@media (max-width: 720px) { .main { grid-template-columns: 1fr; } }
+
+/* ── 3D Viewport ─────────────────────────────────────────── */
+.viewport {
+  background: #060b12;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 4/3;
+}
+#canvas3d { width: 100% !important; height: 100% !important; display: block; }
+
+.hud {
+  position: absolute;
+  top: 10px; left: 10px;
+  display: flex; flex-direction: column; gap: 5px;
+  pointer-events: none;
+}
+.hud-chip {
+  display: flex; align-items: center; gap: 7px;
+  background: rgba(6,11,18,0.75);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-family: var(--font-m);
+  font-size: 11px;
+  color: #fff;
+}
+.hud-chip .lbl { color: rgba(255,255,255,0.4); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; }
+.hud-chip .val { color: #00d4ff; }
+
+.flash {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(255,124,32,0.3), transparent 70%);
+  opacity: 0; pointer-events: none; border-radius: 10px;
+  transition: opacity 0.05s;
+}
+
+.phase-badge {
+  position: absolute;
+  bottom: 10px; left: 50%; transform: translateX(-50%);
+  font-family: var(--font-h);
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(255,255,255,0.8);
+  background: rgba(6,11,18,0.75);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  padding: 4px 14px;
+  white-space: nowrap;
+}
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.sidebar { display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.card-title {
+  font-family: var(--font-h);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--fg3);
+  margin-bottom: 10px;
+}
+
+.field { margin-bottom: 8px; }
+.field label {
+  display: block;
+  font-size: 11px;
+  color: var(--fg2);
+  margin-bottom: 4px;
+}
+.field label strong { color: var(--accent); }
+
+select {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  color: var(--fg);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-family: var(--font-b);
+  outline: none;
+  appearance: none;
+  cursor: pointer;
+}
+select:focus { border-color: var(--accent); }
+
+input[type="range"] {
+  width: 100%;
+  height: 3px;
+  appearance: none;
+  background: var(--bg3);
+  border-radius: 2px;
+  cursor: pointer;
+  outline: none;
+  accent-color: var(--accent);
+  margin: 4px 0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+.range-labels {
+  display: flex; justify-content: space-between;
+  font-size: 9px; color: var(--fg3); margin-top: 1px;
+}
+
+.btn-row { display: flex; gap: 7px; }
+button {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg3);
+  color: var(--fg);
+  font-family: var(--font-h);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+}
+button:hover:not(:disabled) { background: var(--border); }
+button:active:not(:disabled) { transform: scale(0.97); }
+button.primary {
+  background: var(--accent); color: #000; border-color: var(--accent);
+}
+button.primary:hover:not(:disabled) { background: #00b8e0; border-color: #00b8e0; }
+button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* Stats */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.stat-box {
+  background: var(--bg3);
+  border-radius: 7px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.stat-box .sv {
+  display: block;
+  font-family: var(--font-m);
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.stat-box .sl {
+  font-size: 9px;
+  color: var(--fg2);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+.prog-bar {
+  height: 4px;
+  background: var(--bg3);
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 10px 0 4px;
+}
+.prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #0099ff);
+  border-radius: 2px;
+  transition: width 0.15s;
+}
+.phase-txt {
+  font-size: 10px;
+  color: var(--fg2);
+  text-align: center;
+  min-height: 14px;
+}
+
+/* Marshall params */
+.params-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.param-box {
+  background: var(--bg3);
+  border-radius: 7px;
+  padding: 8px 10px;
+  text-align: center;
+}
+.param-box .pv {
+  display: block;
+  font-family: var(--font-m);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--accent2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.param-box .pl {
+  font-size: 9px;
+  color: var(--fg2);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+
+/* ── Bottom: chart + table ───────────────────────────────── */
+.bottom {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px 0 16px;
+}
+@media (max-width: 720px) { .bottom { grid-template-columns: 1fr; } }
+
+.panel {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+.panel-title {
+  font-family: var(--font-h);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 2px;
+}
+.panel-sub { font-size: 10px; color: var(--fg2); margin-bottom: 12px; }
+
+.table-scroll { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+th {
+  font-family: var(--font-h);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--fg3);
+  font-weight: 600;
+  padding: 5px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+th:first-child { text-align: left; }
+td {
+  padding: 5px 8px;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg);
+  font-family: var(--font-m);
+}
+td:first-child { text-align: left; font-family: var(--font-b); font-weight: 500; color: var(--fg2); }
+tr.cur-row td { background: rgba(0,212,255,0.05); }
+tr.cur-row td:first-child { color: var(--accent); font-weight: 600; }
+tr.opt-row td:nth-child(2) { color: var(--good); }
+tr:last-child td { border-bottom: none; }
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Marshall 3D <em>Simulador de Ensaio de Compactação</em></div>
+  <div class="badges">
+    <span class="badge">DNIT 031/2006-ME</span>
+    <span class="badge">ASTM D1559</span>
+    <span class="badge">NBR 12891</span>
+  </div>
+</header>
+
+<!-- MAIN: 3D + Sidebar -->
+<div class="main">
+
+  <!-- 3D Viewport -->
+  <div class="viewport">
+    <canvas id="canvas3d"></canvas>
+    <div class="hud">
+      <div class="hud-chip"><span class="lbl">Golpe</span><span class="val" id="hGolpe">0</span></div>
+      <div class="hud-chip"><span class="lbl">Altura CP</span><span class="val" id="hAltura">63.5 mm</span></div>
+      <div class="hud-chip"><span class="lbl">Compressão</span><span class="val" id="hComp">0.0%</span></div>
+      <div class="hud-chip"><span class="lbl">Vel. Impacto</span><span class="val" id="hVel">0.0 m/s</span></div>
+    </div>
+    <div class="flash" id="flash"></div>
+    <div class="phase-badge" id="phaseBadge">Aguardando início do ensaio</div>
+  </div>
+
+  <!-- Sidebar Controls -->
+  <div class="sidebar">
+
+    <div class="card">
+      <div class="card-title">Configurações do Ensaio</div>
+
+      <div class="field">
+        <label>Tipo de Mistura Asfáltica</label>
+        <select id="selMix">
+          <option value="densa">CA Densa — Faixa C (DNIT)</option>
+          <option value="sma">SMA — Stone Matrix Asphalt</option>
+          <option value="aberta">CA Aberta — CBUQ Poroso</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Teor de Ligante Simulado: <strong id="lblTeor">5.0%</strong></label>
+        <input type="range" id="slTeor" min="3" max="7" step="0.5" value="5">
+        <div class="range-labels"><span>3%</span><span>5%</span><span>7%</span></div>
+      </div>
+
+      <div class="field">
+        <label>Energia de Compactação</label>
+        <select id="selBlows">
+          <option value="35">35 golpes / face — Leve</option>
+          <option value="50">50 golpes / face — Intermediária</option>
+          <option value="75" selected>75 golpes / face — Normal (padrão)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Velocidade do Ensaio: <strong id="lblSpeed">Normal</strong></label>
+        <input type="range" id="slSpeed" min="1" max="8" step="1" value="3">
+        <div class="range-labels"><span>Lenta</span><span></span><span>Acelerada</span></div>
+      </div>
+
+      <div class="btn-row">
+        <button class="primary" id="btnStart">▶ Iniciar</button>
+        <button id="btnReset">↺ Reiniciar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Progresso da Compactação</div>
+      <div class="stats-grid">
+        <div class="stat-box"><span class="sv" id="sGolpes">0</span><div class="sl">Golpes</div></div>
+        <div class="stat-box"><span class="sv" id="sTotal">75</span><div class="sl">Total</div></div>
+        <div class="stat-box"><span class="sv" id="sAltura">63.5</span><div class="sl">Altura (mm)</div></div>
+        <div class="stat-box"><span class="sv" id="sComp">0.0</span><div class="sl">Compress. (%)</div></div>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <div class="phase-txt" id="phaseText">Aguardando início</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Parâmetros Marshall</div>
+      <div class="params-grid">
+        <div class="param-box"><span class="pv" id="pStab">—</span><div class="pl">Estab. (kN)</div></div>
+        <div class="param-box"><span class="pv" id="pFlow">—</span><div class="pl">Fluência (mm)</div></div>
+        <div class="param-box"><span class="pv" id="pDens">—</span><div class="pl">MED (g/cm³)</div></div>
+        <div class="param-box"><span class="pv" id="pVoid">—</span><div class="pl">Vv (%)</div></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- BOTTOM: Marshall Curve + Table -->
+<div class="bottom">
+
+  <div class="panel">
+    <div class="panel-title">Curva Marshall</div>
+    <div class="panel-sub">Estabilidade (kN) e Fluência (mm) em função do teor de ligante (%)</div>
+    <canvas id="chartMarshall" height="200"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Tabela de Resultados</div>
+    <div class="panel-sub">Dados simulados para a mistura selecionada — teor atual destacado</div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Teor (%)</th>
+            <th>Estab. (kN)</th>
+            <th>Fluência (mm)</th>
+            <th>MED (g/cm³)</th>
+            <th>Vv (%)</th>
+            <th>VMA (%)</th>
+          </tr>
+        </thead>
+        <tbody id="tBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DADOS MARSHALL (baseados em dosagens típicas DNIT/AASHTO)
+// ═══════════════════════════════════════════════════════
+const MIXES = {
+  densa: {
+    name: 'CA Densa',
+    matColor: 0x4a3828, shininess: 0.1,
+    // teor → [stability_kN, flow_mm, density_gcm3, voids%, VMA%]
+    pts: {
+      3.0: [7.2,  1.8, 2.280, 7.5, 15.2],
+      3.5: [8.5,  2.0, 2.308, 6.0, 14.9],
+      4.0: [9.8,  2.3, 2.337, 4.5, 14.5],
+      4.5: [11.2, 2.7, 2.358, 3.2, 14.3],
+      5.0: [12.1, 3.1, 2.370, 2.1, 14.6],
+      5.5: [11.8, 3.6, 2.362, 1.5, 15.1],
+      6.0: [10.5, 4.2, 2.344, 1.2, 15.8],
+      6.5: [9.2,  5.0, 2.320, 0.8, 16.8],
+      7.0: [8.0,  5.9, 2.291, 0.5, 17.9],
+    },
+    optimal: 5.0, compFactor: 0.14,
+  },
+  sma: {
+    name: 'SMA',
+    matColor: 0x2a3340, shininess: 0.2,
+    pts: {
+      3.0: [6.0,  1.5, 2.300, 9.0, 17.5],
+      3.5: [7.5,  1.8, 2.328, 7.5, 17.1],
+      4.0: [9.1,  2.1, 2.355, 5.8, 16.6],
+      4.5: [11.6, 2.5, 2.388, 4.2, 16.4],
+      5.0: [13.2, 2.9, 2.401, 3.0, 16.5],
+      5.5: [13.0, 3.3, 2.391, 2.2, 16.9],
+      6.0: [11.9, 3.9, 2.376, 1.8, 17.5],
+      6.5: [10.3, 4.7, 2.358, 1.4, 18.3],
+      7.0: [9.0,  5.6, 2.335, 1.1, 19.2],
+    },
+    optimal: 5.5, compFactor: 0.11,
+  },
+  aberta: {
+    name: 'CA Aberta',
+    matColor: 0x503820, shininess: 0.05,
+    pts: {
+      3.0: [4.5, 1.5, 2.100, 15.0, 22.0],
+      3.5: [5.5, 1.8, 2.128, 13.0, 21.5],
+      4.0: [6.8, 2.2, 2.157, 11.0, 21.0],
+      4.5: [7.5, 2.6, 2.178,  9.0, 20.6],
+      5.0: [8.0, 3.0, 2.189,  7.5, 20.4],
+      5.5: [7.8, 3.5, 2.183,  6.5, 20.8],
+      6.0: [7.2, 4.1, 2.172,  5.8, 21.4],
+      6.5: [6.5, 4.8, 2.158,  5.2, 22.3],
+      7.0: [5.8, 5.6, 2.138,  4.8, 23.1],
+    },
+    optimal: 4.5, compFactor: 0.17,
+  }
+};
+
+// ═══════════════════════════════════════════════════════
+//  THREE.JS — CENA 3D
+// ═══════════════════════════════════════════════════════
+let scene, camera, renderer;
+let grpMold, matMesh, hamHead, hamRod, baseDisc, particles = [];
+let raf = null, lastT = 0, theta = 0;
+
+function initScene() {
+  const wrap = document.querySelector('.viewport');
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x060b12);
+  scene.fog = new THREE.FogExp2(0x060b12, 0.025);
+
+  camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
+  camera.position.set(7, 7, 9);
+  camera.lookAt(0, 2.5, 0);
+
+  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3d'), antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(W, H);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.9;
+
+  // Iluminação
+  scene.add(new THREE.AmbientLight(0x334466, 1.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.1);
+  sun.position.set(6, 12, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.near = 0.5;
+  sun.shadow.camera.far = 40;
+  sun.shadow.camera.left = -10;
+  sun.shadow.camera.right = 10;
+  sun.shadow.camera.top = 10;
+  sun.shadow.camera.bottom = -10;
+  scene.add(sun);
+  const fill = new THREE.PointLight(0x0088cc, 0.8, 25);
+  fill.position.set(-5, 8, -5);
+  scene.add(fill);
+  const rim = new THREE.PointLight(0xffa040, 0.4, 20);
+  rim.position.set(5, 3, -5);
+  scene.add(rim);
+
+  // Chão — grid metálico
+  const grid = new THREE.GridHelper(30, 30, 0x0d1f2f, 0x0d1f2f);
+  scene.add(grid);
+
+  // Plataforma base
+  const platGeo = new THREE.CylinderGeometry(2.8, 3.0, 0.3, 48);
+  const platMat = new THREE.MeshStandardMaterial({ color: 0x1a2535, metalness: 0.9, roughness: 0.2 });
+  const plat = new THREE.Mesh(platGeo, platMat);
+  plat.position.y = 0.15;
+  plat.receiveShadow = true;
+  scene.add(plat);
+
+  // Parafusos decorativos
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    const bGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.4, 8);
+    const bMat = new THREE.MeshStandardMaterial({ color: 0x546e7a, metalness: 0.95, roughness: 0.1 });
+    const bolt = new THREE.Mesh(bGeo, bMat);
+    bolt.position.set(Math.cos(ang) * 2.4, 0.35, Math.sin(ang) * 2.4);
+    scene.add(bolt);
+  }
+
+  buildMold();
+  buildHammer();
+  window.addEventListener('resize', onResize);
+  if (raf) cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
+}
+
+function buildMold() {
+  if (grpMold) scene.remove(grpMold);
+  if (matMesh) scene.remove(matMesh);
+  grpMold = new THREE.Group();
+
+  // Molde cilíndrico metálico (aro externo)
+  const outerGeo = new THREE.CylinderGeometry(1.65, 1.65, 4.6, 48, 1, true);
+  const metalMat = new THREE.MeshStandardMaterial({
+    color: 0x546e7a, metalness: 0.92, roughness: 0.15,
+    side: THREE.DoubleSide, transparent: true, opacity: 0.55
+  });
+  const outerCyl = new THREE.Mesh(outerGeo, metalMat);
+  outerCyl.position.y = 2.65;
+  outerCyl.castShadow = true;
+  grpMold.add(outerCyl);
+
+  // Anéis de reforço
+  const ringGeo = new THREE.TorusGeometry(1.65, 0.07, 10, 48);
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x78909c, metalness: 0.95, roughness: 0.1 });
+  [0.3, 1.5, 2.6, 3.7, 4.95].forEach(y => {
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = y;
+    grpMold.add(ring);
+  });
+
+  scene.add(grpMold);
+
+  // Material asfáltico (CP)
+  rebuildMaterial();
+}
+
+function rebuildMaterial() {
+  if (matMesh) scene.remove(matMesh);
+  const mix = MIXES[simCfg.mix];
+  const h = matH();
+  const geo = new THREE.CylinderGeometry(1.56, 1.56, h, 48, 4);
+  // Textura de grãos via deslocamento de vértices
+  const posArr = geo.attributes.position.array;
+  for (let i = 0; i < posArr.length; i += 3) {
+    const r = Math.sqrt(posArr[i] ** 2 + posArr[i + 2] ** 2);
+    if (r > 0.5) { // só a lateral
+      posArr[i]     += (Math.random() - 0.5) * 0.04;
+      posArr[i + 1] += (Math.random() - 0.5) * 0.03;
+      posArr[i + 2] += (Math.random() - 0.5) * 0.04;
+    }
+  }
+  geo.computeVertexNormals();
+  const dark = compressionRatio();
+  const col = new THREE.Color(mix.matColor);
+  col.multiplyScalar(1 - dark * 0.35);
+  const mat = new THREE.MeshStandardMaterial({
+    color: col, roughness: 0.92 - dark * 0.1, metalness: mix.shininess
+  });
+  matMesh = new THREE.Mesh(geo, mat);
+  matMesh.position.y = 0.3 + h / 2;
+  matMesh.castShadow = true;
+  matMesh.receiveShadow = true;
+  scene.add(matMesh);
+}
+
+function matH() {
+  return Math.max(2.6, 3.9 * (1 - compressionRatio() * 0.22));
+}
+function matTopY() { return 0.3 + matH(); }
+function compressionRatio() { return sim.compression; }
+
+// ── Martelo ──────────────────────────────────────────────
+function buildHammer() {
+  if (hamHead) scene.remove(hamHead);
+  if (hamRod)  scene.remove(hamRod);
+
+  const hMat = new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.95, roughness: 0.1 });
+  const headGeo = new THREE.CylinderGeometry(1.5, 1.5, 0.52, 48);
+  hamHead = new THREE.Mesh(headGeo, hMat);
+  hamHead.castShadow = true;
+  scene.add(hamHead);
+
+  // Chanfros no martelo
+  const chamGeo = new THREE.TorusGeometry(1.5, 0.06, 8, 48);
+  const chamMat = new THREE.MeshStandardMaterial({ color: 0x37474f, metalness: 0.9, roughness: 0.2 });
+  [-0.26, 0.26].forEach(dy => {
+    const ch = new THREE.Mesh(chamGeo, chamMat);
+    ch.rotation.x = Math.PI / 2;
+    ch.position.y = dy;
+    hamHead.add(ch);
+  });
+
+  const rMat = new THREE.MeshStandardMaterial({ color: 0x455a64, metalness: 0.9, roughness: 0.2 });
+  const rodGeo = new THREE.CylinderGeometry(0.11, 0.11, 5.5, 16);
+  hamRod = new THREE.Mesh(rodGeo, rMat);
+  hamRod.castShadow = true;
+  scene.add(hamRod);
+
+  positionHammer(sim.hamY);
+}
+
+function positionHammer(y) {
+  if (!hamHead) return;
+  hamHead.position.y = y;
+  hamRod.position.y = y + 2.75 + 0.26;
+}
+
+function onResize() {
+  const wrap = document.querySelector('.viewport');
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+  renderer.setSize(W, H);
+}
+
+// ── Partículas de impacto ──────────────────────────────
+function spawnParticles(y) {
+  const mix = MIXES[simCfg.mix];
+  for (let i = 0; i < 12; i++) {
+    const geo = new THREE.SphereGeometry(0.03 + Math.random() * 0.05, 6, 6);
+    const col = new THREE.Color(mix.matColor);
+    col.multiplyScalar(1.5);
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 1 });
+    const p = new THREE.Mesh(geo, mat);
+    const ang = Math.random() * Math.PI * 2;
+    const r = Math.random() * 1.3;
+    p.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
+    p.userData = {
+      vx: (Math.random() - 0.5) * 2,
+      vy: Math.random() * 3 + 1,
+      vz: (Math.random() - 0.5) * 2,
+      life: 0.5 + Math.random() * 0.4
+    };
+    scene.add(p);
+    particles.push(p);
+  }
+}
+
+function updateParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.userData.vy -= 9.8 * dt * 2;
+    p.position.x += p.userData.vx * dt;
+    p.position.y += p.userData.vy * dt;
+    p.position.z += p.userData.vz * dt;
+    p.userData.life -= dt;
+    if (p.userData.life <= 0) {
+      scene.remove(p);
+      particles.splice(i, 1);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  SIMULAÇÃO
+// ═══════════════════════════════════════════════════════
+const simCfg = { mix: 'densa', blows: 75, teor: 5.0, speed: 3 };
+const sim = {
+  state: 'idle', // idle | running | done
+  hamY: 0,
+  hamVel: 0,
+  hamState: 'up', // up | drop | rise | done
+  blow: 0,
+  compression: 0,
+  flashTimer: 0,
+};
+
+const DROP_H_U = 4.0;  // unidades Three.js ≈ 457mm
+const G_SCALE  = 14.0; // gravidade escalada para a cena
+
+function resetHammerToTop() {
+  sim.hamY = matTopY() + DROP_H_U + 0.26;
+  positionHammer(sim.hamY);
+}
+
+function loop(t = 0) {
+  raf = requestAnimationFrame(loop);
+  const rawDt = Math.min((t - lastT) / 1000, 0.05);
+  lastT = t;
+
+  // Órbita suave da câmera
+  theta += rawDt * 0.18;
+  const dist = 11.5;
+  camera.position.set(Math.sin(theta) * dist, 7.5, Math.cos(theta) * dist);
+  camera.lookAt(0, 2.8, 0);
+
+  // Flash de impacto
+  const flash = document.getElementById('flash');
+  if (sim.flashTimer > 0) {
+    sim.flashTimer -= rawDt;
+    flash.style.opacity = Math.max(0, sim.flashTimer * 9).toFixed(2);
+  } else {
+    flash.style.opacity = '0';
+  }
+
+  // Step de simulação com velocidade escalada
+  if (sim.state === 'running') {
+    const steps = simCfg.speed <= 3 ? 1 : Math.floor(simCfg.speed * 0.8);
+    const dt = rawDt * (simCfg.speed <= 3 ? simCfg.speed * 0.4 : 1.2) / steps;
+    for (let s = 0; s < steps; s++) stepSim(dt);
+  }
+
+  updateParticles(rawDt);
+  renderer.render(scene, camera);
+}
+
+function stepSim(dt) {
+  if (sim.hamState === 'drop') {
+    sim.hamVel += G_SCALE * dt;
+    sim.hamY   -= sim.hamVel * dt;
+    document.getElementById('hVel').textContent = (sim.hamVel * 0.33).toFixed(1) + ' m/s';
+
+    if (sim.hamY <= matTopY() + 0.26) {
+      sim.hamY = matTopY() + 0.26;
+      impact();
+    }
+  } else if (sim.hamState === 'rise') {
+    const target = matTopY() + DROP_H_U + 0.26;
+    sim.hamY += (target - sim.hamY) * dt * 9;
+    if (Math.abs(sim.hamY - target) < 0.03) {
+      sim.hamY = target;
+      if (sim.blow < simCfg.blows) {
+        sim.hamState = 'drop';
+        sim.hamVel = 0;
+      } else {
+        sim.hamState = 'done';
+        finishSim();
+      }
+    }
+  } else if (sim.hamState === 'up') {
+    sim.hamState = 'drop';
+    sim.hamVel = 0;
+  }
+
+  positionHammer(sim.hamY);
+  updateHUD();
+}
+
+function impact() {
+  sim.blow++;
+  sim.hamState = 'rise';
+  sim.hamVel = 0;
+
+  // Compressão logarítmica: maior nos primeiros golpes
+  const prog = sim.blow / simCfg.blows;
+  const mix = MIXES[simCfg.mix];
+  const delta = mix.compFactor * Math.pow(1 - prog, 0.6) * (0.9 / simCfg.blows);
+  sim.compression = Math.min(0.95, sim.compression + delta);
+
+  // Atualiza CP visualmente
+  rebuildMaterial();
+
+  // Partículas e flash
+  spawnParticles(matTopY());
+  sim.flashTimer = 0.14;
+
+  // Vibração sutil do martelo
+  if (hamHead) {
+    hamHead.rotation.z = (Math.random() - 0.5) * 0.08;
+    setTimeout(() => { if (hamHead) hamHead.rotation.z = 0; }, 60);
+  }
+}
+
+function finishSim() {
+  sim.state = 'done';
+  document.getElementById('btnStart').textContent = '✓ Concluído';
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('phaseBadge').textContent = `Ensaio concluído — ${simCfg.blows} golpes aplicados`;
+  document.getElementById('phaseText').textContent = `CP compactado com ${simCfg.blows} golpes / face`;
+  showMarshallParams();
+}
+
+function showMarshallParams() {
+  const mix = MIXES[simCfg.mix];
+  const key = simCfg.teor;
+  const nearest = Object.keys(mix.pts).map(Number).reduce((a, b) =>
+    Math.abs(b - key) < Math.abs(a - key) ? b : a);
+  const d = mix.pts[nearest];
+  document.getElementById('pStab').textContent = d[0].toFixed(1);
+  document.getElementById('pFlow').textContent = d[1].toFixed(1);
+  document.getElementById('pDens').textContent = d[2].toFixed(3);
+  document.getElementById('pVoid').textContent = d[3].toFixed(1);
+}
+
+function updateHUD() {
+  const heightMM = (63.5 * (1 - sim.compression * 0.22)).toFixed(1);
+  const compPct  = (sim.compression * 22).toFixed(1);
+  const prog     = sim.blow / simCfg.blows;
+
+  document.getElementById('hGolpe').textContent = sim.blow;
+  document.getElementById('hAltura').textContent = heightMM + ' mm';
+  document.getElementById('hComp').textContent   = compPct + '%';
+
+  document.getElementById('sGolpes').textContent = sim.blow;
+  document.getElementById('sAltura').textContent = heightMM;
+  document.getElementById('sComp').textContent   = compPct;
+
+  document.getElementById('progFill').style.width = (prog * 100).toFixed(1) + '%';
+
+  if (sim.state === 'running') {
+    document.getElementById('phaseBadge').textContent =
+      sim.blow < simCfg.blows
+        ? `Golpe ${sim.blow} de ${simCfg.blows} — compactando`
+        : 'Finalizando ensaio…';
+    document.getElementById('phaseText').textContent =
+      `${simCfg.blows - sim.blow} golpes restantes`;
+  }
+
+  if (sim.state === 'running' && sim.blow >= Math.floor(simCfg.blows / 2)) showMarshallParams();
+}
+
+// ═══════════════════════════════════════════════════════
+//  CONTROLES
+// ═══════════════════════════════════════════════════════
+document.getElementById('btnStart').addEventListener('click', () => {
+  if (sim.state !== 'idle') return;
+  sim.state = 'running';
+  sim.hamState = 'up';
+  document.getElementById('btnStart').textContent = '⏸ Executando…';
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('phaseBadge').textContent = 'Iniciando compactação…';
+});
+
+document.getElementById('btnReset').addEventListener('click', doReset);
+
+function doReset() {
+  sim.state = 'idle'; sim.blow = 0; sim.compression = 0;
+  sim.hamState = 'up'; sim.hamVel = 0; sim.flashTimer = 0;
+  simCfg.mix   = document.getElementById('selMix').value;
+  simCfg.blows = parseInt(document.getElementById('selBlows').value);
+  simCfg.teor  = parseFloat(document.getElementById('slTeor').value);
+  simCfg.speed = parseInt(document.getElementById('slSpeed').value);
+
+  buildMold();
+  buildHammer();
+  resetHammerToTop();
+
+  document.getElementById('btnStart').textContent  = '▶ Iniciar';
+  document.getElementById('btnStart').disabled     = false;
+  document.getElementById('sTotal').textContent    = simCfg.blows;
+  document.getElementById('phaseBadge').textContent = 'Aguardando início do ensaio';
+  document.getElementById('phaseText').textContent  = 'Aguardando início';
+  document.getElementById('progFill').style.width   = '0%';
+  document.getElementById('hGolpe').textContent     = '0';
+  document.getElementById('hAltura').textContent    = '63.5 mm';
+  document.getElementById('hComp').textContent      = '0.0%';
+  document.getElementById('hVel').textContent       = '0.0 m/s';
+  document.getElementById('sGolpes').textContent    = '0';
+  document.getElementById('sAltura').textContent    = '63.5';
+  document.getElementById('sComp').textContent      = '0.0';
+  document.getElementById('pStab').textContent      = '—';
+  document.getElementById('pFlow').textContent      = '—';
+  document.getElementById('pDens').textContent      = '—';
+  document.getElementById('pVoid').textContent      = '—';
+  document.getElementById('flash').style.opacity    = '0';
+
+  updateChart();
+  updateTable();
+}
+
+document.getElementById('selMix').addEventListener('change', () => {
+  simCfg.mix = document.getElementById('selMix').value;
+  if (sim.state === 'idle') { rebuildMaterial(); updateChart(); updateTable(); }
+});
+
+document.getElementById('slTeor').addEventListener('input', e => {
+  simCfg.teor = parseFloat(e.target.value);
+  document.getElementById('lblTeor').textContent = simCfg.teor.toFixed(1) + '%';
+  updateChart(); updateTable();
+  if (sim.state !== 'idle') showMarshallParams();
+});
+
+document.getElementById('slSpeed').addEventListener('input', e => {
+  simCfg.speed = parseInt(e.target.value);
+  const names = { 1:'Muito lenta', 2:'Lenta', 3:'Normal', 4:'Rápida', 5:'Rápida', 6:'Acelerada', 7:'Acelerada', 8:'Máxima' };
+  document.getElementById('lblSpeed').textContent = names[simCfg.speed] || simCfg.speed + '×';
+});
+
+document.getElementById('selBlows').addEventListener('change', e => {
+  if (sim.state === 'idle') {
+    simCfg.blows = parseInt(e.target.value);
+    document.getElementById('sTotal').textContent = simCfg.blows;
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+//  CHART MARSHALL
+// ═══════════════════════════════════════════════════════
+let marshChart = null;
+
+function updateChart() {
+  const mix = MIXES[simCfg.mix];
+  const teors = Object.keys(mix.pts).map(Number).sort((a, b) => a - b);
+  const stab  = teors.map(t => mix.pts[t][0]);
+  const flow  = teors.map(t => mix.pts[t][1]);
+  const curI  = teors.findIndex(t => Math.abs(t - simCfg.teor) < 0.01);
+
+  const ptColors = teors.map(t => Math.abs(t - simCfg.teor) < 0.01 ? '#ff7c20' : '#00d4ff');
+  const ptSizes  = teors.map(t => Math.abs(t - simCfg.teor) < 0.01 ? 7 : 4);
+
+  if (marshChart) marshChart.destroy();
+  const ctx = document.getElementById('chartMarshall').getContext('2d');
+
+  marshChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: teors.map(t => t.toFixed(1) + '%'),
+      datasets: [
+        {
+          label: 'Estabilidade (kN)',
+          data: stab,
+          borderColor: '#00d4ff',
+          backgroundColor: 'rgba(0,212,255,0.08)',
+          tension: 0.45, fill: true,
+          yAxisID: 'yL',
+          pointBackgroundColor: ptColors,
+          pointRadius: ptSizes,
+          pointBorderColor: 'transparent',
+          borderWidth: 2,
+        },
+        {
+          label: 'Fluência (mm)',
+          data: flow,
+          borderColor: '#ff7c20',
+          backgroundColor: 'transparent',
+          tension: 0.45, fill: false,
+          yAxisID: 'yR',
+          borderDash: [5, 3],
+          pointBackgroundColor: '#ff7c20',
+          pointRadius: 3,
+          borderWidth: 2,
+        },
+      ]
+    },
+    options: {
+      responsive: true,
+      interaction: { mode: 'index', intersect: false },
+      animation: { duration: 300 },
+      plugins: {
+        legend: { labels: { color: '#7a90aa', font: { family: 'Inter', size: 11 }, padding: 12 } },
+        tooltip: {
+          backgroundColor: '#111820',
+          titleColor: '#e2eaf4',
+          bodyColor: '#7a90aa',
+          borderColor: '#1e2d40',
+          borderWidth: 1,
+          padding: 10,
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#7a90aa', font: { family: 'JetBrains Mono', size: 10 } },
+          grid:  { color: '#0d1f2f' },
+        },
+        yL: {
+          type: 'linear', position: 'left',
+          title: { display: true, text: 'Estabilidade (kN)', color: '#00d4ff', font: { size: 10 } },
+          ticks: { color: '#00d4ff', font: { family: 'JetBrains Mono', size: 10 } },
+          grid:  { color: '#0d1f2f' },
+        },
+        yR: {
+          type: 'linear', position: 'right',
+          title: { display: true, text: 'Fluência (mm)', color: '#ff7c20', font: { size: 10 } },
+          ticks: { color: '#ff7c20', font: { family: 'JetBrains Mono', size: 10 } },
+          grid:  { drawOnChartArea: false },
+        },
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  TABELA DE RESULTADOS
+// ═══════════════════════════════════════════════════════
+function updateTable() {
+  const mix   = MIXES[simCfg.mix];
+  const teors = Object.keys(mix.pts).map(Number).sort((a, b) => a - b);
+  const tbody = document.getElementById('tBody');
+  tbody.innerHTML = '';
+  teors.forEach(t => {
+    const d  = mix.pts[t];
+    const isCur = Math.abs(t - simCfg.teor) < 0.01;
+    const isOpt = Math.abs(t - mix.optimal) < 0.01;
+    const tr = document.createElement('tr');
+    if (isCur) tr.className = 'cur-row';
+    else if (isOpt) tr.className = 'opt-row';
+    tr.innerHTML =
+      `<td>${t.toFixed(1)}%${isCur ? ' ◀' : (isOpt ? ' ★' : '')}</td>` +
+      `<td>${d[0].toFixed(1)}</td><td>${d[1].toFixed(1)}</td>` +
+      `<td>${d[2].toFixed(3)}</td><td>${d[3].toFixed(1)}</td><td>${d[4].toFixed(1)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  BOOTSTRAP
+// ═══════════════════════════════════════════════════════
+simCfg.teor  = parseFloat(document.getElementById('slTeor').value);
+simCfg.mix   = document.getElementById('selMix').value;
+simCfg.blows = parseInt(document.getElementById('selBlows').value);
+simCfg.speed = parseInt(document.getElementById('slSpeed').value);
+document.getElementById('sTotal').textContent = simCfg.blows;
+
+initScene();
+resetHammerToTop();
+updateChart();
+updateTable();
+</script>
