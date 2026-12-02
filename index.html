@@ -1,10 +1,9 @@
-<title>Ensaio Marshall 3D</title>
+<title>EduTransportes — Simuladores 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
 
 <style>
-/* Layout: painel 3D à esquerda, controles à direita, curva Marshall abaixo */
 :root {
   --bg:      #090d13;
   --bg2:     #111820;
@@ -16,7 +15,6 @@
   --accent2: #ff7c20;
   --good:    #3dca6e;
   --border:  #1e2d40;
-  --shadow:  rgba(0,212,255,0.08);
   --font-h:  'Space Grotesk', system-ui, sans-serif;
   --font-b:  'Inter', system-ui, sans-serif;
   --font-m:  'JetBrains Mono', monospace;
@@ -24,16 +22,16 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
-    --bg:  #f2f5f8; --bg2: #ffffff; --bg3: #e8ecf2;
-    --fg:  #1a2535; --fg2: #4a607a; --fg3: #9aaabb;
-    --border: #d0dae8; --shadow: rgba(0,100,160,0.07);
+    --bg: #f2f5f8; --bg2: #ffffff; --bg3: #e8ecf2;
+    --fg: #1a2535; --fg2: #4a607a; --fg3: #9aaabb;
+    --border: #d0dae8;
     color-scheme: light;
   }
 }
 :root[data-theme="light"] {
-  --bg:  #f2f5f8; --bg2: #ffffff; --bg3: #e8ecf2;
-  --fg:  #1a2535; --fg2: #4a607a; --fg3: #9aaabb;
-  --border: #d0dae8; --shadow: rgba(0,100,160,0.07);
+  --bg: #f2f5f8; --bg2: #ffffff; --bg3: #e8ecf2;
+  --fg: #1a2535; --fg2: #4a607a; --fg3: #9aaabb;
+  --border: #d0dae8;
   color-scheme: light;
 }
 
@@ -53,7 +51,7 @@ body {
   min-height: 100dvh;
 }
 
-/* ── Header ─────────────────────────────────────────────── */
+/* ── Header ── */
 header {
   display: flex;
   align-items: center;
@@ -63,38 +61,47 @@ header {
   gap: 12px;
   flex-wrap: wrap;
 }
-.logo {
-  font-family: var(--font-h);
-  font-weight: 700;
-  font-size: 17px;
-  letter-spacing: -0.025em;
-  color: var(--accent);
-}
+.logo { font-family: var(--font-h); font-weight: 700; font-size: 17px; letter-spacing: -0.025em; color: var(--accent); }
 .logo em { font-style: normal; color: var(--fg2); font-weight: 400; font-size: 12px; margin-left: 8px; }
 .badges { display: flex; gap: 6px; flex-wrap: wrap; }
-.badge {
-  font-family: var(--font-m);
-  font-size: 10px;
-  color: var(--fg2);
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 2px 7px;
-  white-space: nowrap;
-}
+.badge { font-family: var(--font-m); font-size: 10px; color: var(--fg2); background: var(--bg3); border: 1px solid var(--border); border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
 
-/* ── Main grid ───────────────────────────────────────────── */
+/* ── Tab nav ── */
+.tab-nav {
+  display: flex;
+  gap: 3px;
+  padding: 8px 0 0;
+  border-bottom: 1px solid var(--border);
+}
+.tab-btn {
+  padding: 7px 20px;
+  border-radius: 7px 7px 0 0;
+  border: 1px solid transparent;
+  border-bottom: none;
+  background: transparent;
+  color: var(--fg2);
+  font-family: var(--font-h);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  flex: none;
+  transition: color 0.15s, background 0.15s;
+  position: relative;
+  bottom: -1px;
+}
+.tab-btn:hover { color: var(--fg); background: var(--bg3); }
+.tab-btn.active { background: var(--bg2); color: var(--accent); border-color: var(--border); }
+
+/* ── Shared layout ── */
 .main {
   display: grid;
   grid-template-columns: 1fr 268px;
   gap: 12px;
   padding: 12px 0 0;
-  flex: 1;
   align-items: start;
 }
 @media (max-width: 720px) { .main { grid-template-columns: 1fr; } }
 
-/* ── 3D Viewport ─────────────────────────────────────────── */
 .viewport {
   background: #060b12;
   border: 1px solid var(--border);
@@ -103,262 +110,99 @@ header {
   position: relative;
   aspect-ratio: 4/3;
 }
-#canvas3d { width: 100% !important; height: 100% !important; display: block; }
+.viewport canvas { width: 100% !important; height: 100% !important; display: block; }
 
-.hud {
-  position: absolute;
-  top: 10px; left: 10px;
-  display: flex; flex-direction: column; gap: 5px;
-  pointer-events: none;
-}
+.hud { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 5px; pointer-events: none; }
 .hud-chip {
   display: flex; align-items: center; gap: 7px;
-  background: rgba(6,11,18,0.75);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-family: var(--font-m);
-  font-size: 11px;
-  color: #fff;
+  background: rgba(6,11,18,0.75); backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 6px;
+  padding: 4px 10px; font-family: var(--font-m); font-size: 11px; color: #fff;
 }
 .hud-chip .lbl { color: rgba(255,255,255,0.4); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; }
 .hud-chip .val { color: #00d4ff; }
 
-.flash {
-  position: absolute; inset: 0;
-  background: radial-gradient(ellipse at center, rgba(255,124,32,0.3), transparent 70%);
-  opacity: 0; pointer-events: none; border-radius: 10px;
-  transition: opacity 0.05s;
-}
+.flash { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(255,124,32,0.3), transparent 70%); opacity: 0; pointer-events: none; border-radius: 10px; transition: opacity 0.05s; }
 
 .phase-badge {
-  position: absolute;
-  bottom: 10px; left: 50%; transform: translateX(-50%);
-  font-family: var(--font-h);
-  font-size: 11px;
-  font-weight: 500;
-  color: rgba(255,255,255,0.8);
-  background: rgba(6,11,18,0.75);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 20px;
-  padding: 4px 14px;
-  white-space: nowrap;
+  position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+  font-family: var(--font-h); font-size: 11px; font-weight: 500;
+  color: rgba(255,255,255,0.8); background: rgba(6,11,18,0.75); backdrop-filter: blur(6px);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 4px 14px; white-space: nowrap;
 }
 
-/* ── Sidebar ─────────────────────────────────────────────── */
 .sidebar { display: flex; flex-direction: column; gap: 10px; }
 
-.card {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 14px;
-}
-.card-title {
-  font-family: var(--font-h);
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--fg3);
-  margin-bottom: 10px;
-}
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.card-title { font-family: var(--font-h); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--fg3); margin-bottom: 10px; }
 
 .field { margin-bottom: 8px; }
-.field label {
-  display: block;
-  font-size: 11px;
-  color: var(--fg2);
-  margin-bottom: 4px;
-}
+.field label { display: block; font-size: 11px; color: var(--fg2); margin-bottom: 4px; }
 .field label strong { color: var(--accent); }
 
-select {
-  width: 100%;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  color: var(--fg);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 12px;
-  font-family: var(--font-b);
-  outline: none;
-  appearance: none;
-  cursor: pointer;
-}
+select { width: 100%; background: var(--bg3); border: 1px solid var(--border); color: var(--fg); border-radius: 6px; padding: 6px 8px; font-size: 12px; font-family: var(--font-b); outline: none; appearance: none; cursor: pointer; }
 select:focus { border-color: var(--accent); }
 
-input[type="range"] {
-  width: 100%;
-  height: 3px;
-  appearance: none;
-  background: var(--bg3);
-  border-radius: 2px;
-  cursor: pointer;
-  outline: none;
-  accent-color: var(--accent);
-  margin: 4px 0;
-}
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px; height: 14px;
-  border-radius: 50%;
-  background: var(--accent);
-  cursor: pointer;
-}
-.range-labels {
-  display: flex; justify-content: space-between;
-  font-size: 9px; color: var(--fg3); margin-top: 1px;
-}
+input[type="range"] { width: 100%; height: 3px; appearance: none; background: var(--bg3); border-radius: 2px; cursor: pointer; outline: none; accent-color: var(--accent); margin: 4px 0; }
+input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); cursor: pointer; }
+.range-labels { display: flex; justify-content: space-between; font-size: 9px; color: var(--fg3); margin-top: 1px; }
 
 .btn-row { display: flex; gap: 7px; }
-button {
-  flex: 1;
-  padding: 8px 10px;
-  border-radius: 7px;
-  border: 1px solid var(--border);
-  background: var(--bg3);
-  color: var(--fg);
-  font-family: var(--font-h);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, transform 0.1s;
+.btn {
+  flex: 1; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--bg3); color: var(--fg); font-family: var(--font-h); font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.1s;
 }
-button:hover:not(:disabled) { background: var(--border); }
-button:active:not(:disabled) { transform: scale(0.97); }
-button.primary {
-  background: var(--accent); color: #000; border-color: var(--accent);
-}
-button.primary:hover:not(:disabled) { background: #00b8e0; border-color: #00b8e0; }
-button:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn:hover:not(:disabled) { background: var(--border); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+.btn.primary:hover:not(:disabled) { background: #00b8e0; border-color: #00b8e0; }
+.btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
-/* Stats */
 .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-.stat-box {
-  background: var(--bg3);
-  border-radius: 7px;
-  padding: 8px 10px;
-  text-align: center;
-}
-.stat-box .sv {
-  display: block;
-  font-family: var(--font-m);
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-.stat-box .sl {
-  font-size: 9px;
-  color: var(--fg2);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-}
+.stat-box { background: var(--bg3); border-radius: 7px; padding: 8px 10px; text-align: center; }
+.stat-box .sv { display: block; font-family: var(--font-m); font-size: 18px; font-weight: 500; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.stat-box .sl { font-size: 9px; color: var(--fg2); text-transform: uppercase; letter-spacing: 0.07em; }
 
-.prog-bar {
-  height: 4px;
-  background: var(--bg3);
-  border-radius: 2px;
-  overflow: hidden;
-  margin: 10px 0 4px;
-}
-.prog-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent), #0099ff);
-  border-radius: 2px;
-  transition: width 0.15s;
-}
-.phase-txt {
-  font-size: 10px;
-  color: var(--fg2);
-  text-align: center;
-  min-height: 14px;
-}
+.prog-bar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin: 10px 0 4px; }
+.prog-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #0099ff); border-radius: 2px; transition: width 0.15s; }
+.phase-txt { font-size: 10px; color: var(--fg2); text-align: center; min-height: 14px; }
 
-/* Marshall params */
 .params-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-.param-box {
-  background: var(--bg3);
-  border-radius: 7px;
-  padding: 8px 10px;
-  text-align: center;
-}
-.param-box .pv {
-  display: block;
-  font-family: var(--font-m);
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--accent2);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-}
-.param-box .pl {
-  font-size: 9px;
-  color: var(--fg2);
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-}
+.param-box { background: var(--bg3); border-radius: 7px; padding: 8px 10px; text-align: center; }
+.param-box .pv { display: block; font-family: var(--font-m); font-size: 16px; font-weight: 500; color: var(--accent2); font-variant-numeric: tabular-nums; line-height: 1.3; }
+.param-box .pl { font-size: 9px; color: var(--fg2); text-transform: uppercase; letter-spacing: 0.07em; }
 
-/* ── Bottom: chart + table ───────────────────────────────── */
-.bottom {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 12px 0 16px;
-}
+.bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 0 16px; }
 @media (max-width: 720px) { .bottom { grid-template-columns: 1fr; } }
 
-.panel {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 16px;
-}
-.panel-title {
-  font-family: var(--font-h);
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--fg);
-  margin-bottom: 2px;
-}
+.panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.panel-title { font-family: var(--font-h); font-size: 13px; font-weight: 600; color: var(--fg); margin-bottom: 2px; }
 .panel-sub { font-size: 10px; color: var(--fg2); margin-bottom: 12px; }
 
 .table-scroll { overflow-x: auto; }
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-th {
-  font-family: var(--font-h);
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--fg3);
-  font-weight: 600;
-  padding: 5px 8px;
-  text-align: right;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
+table { width: 100%; border-collapse: collapse; font-size: 11px; font-variant-numeric: tabular-nums; }
+th { font-family: var(--font-h); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--fg3); font-weight: 600; padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
 th:first-child { text-align: left; }
-td {
-  padding: 5px 8px;
-  text-align: right;
-  border-bottom: 1px solid var(--border);
-  color: var(--fg);
-  font-family: var(--font-m);
-}
+td { padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--border); color: var(--fg); font-family: var(--font-m); }
 td:first-child { text-align: left; font-family: var(--font-b); font-weight: 500; color: var(--fg2); }
 tr.cur-row td { background: rgba(0,212,255,0.05); }
 tr.cur-row td:first-child { color: var(--accent); font-weight: 600; }
 tr.opt-row td:nth-child(2) { color: var(--good); }
 tr:last-child td { border-bottom: none; }
+
+/* ── Peneiração specific ── */
+.sieve-legend {
+  position: absolute; right: 10px; top: 10px;
+  display: flex; flex-direction: column; gap: 3px;
+  pointer-events: none;
+}
+.sieve-leg-row {
+  display: flex; align-items: center; gap: 5px;
+  font-family: var(--font-m); font-size: 10px;
+  color: rgba(255,255,255,0.65);
+}
+.sieve-leg-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -366,761 +210,914 @@ tr:last-child td { border-bottom: none; }
 
 <!-- HEADER -->
 <header>
-  <div class="logo">Marshall 3D <em>Simulador de Ensaio de Compactação</em></div>
+  <div class="logo">EduTransportes <em>Simuladores de Ensaios 3D</em></div>
   <div class="badges">
     <span class="badge">DNIT 031/2006-ME</span>
     <span class="badge">ASTM D1559</span>
-    <span class="badge">NBR 12891</span>
+    <span class="badge">NBR 7181</span>
+    <span class="badge">ABNT NBR 12891</span>
   </div>
 </header>
 
-<!-- MAIN: 3D + Sidebar -->
-<div class="main">
-
-  <!-- 3D Viewport -->
-  <div class="viewport">
-    <canvas id="canvas3d"></canvas>
-    <div class="hud">
-      <div class="hud-chip"><span class="lbl">Golpe</span><span class="val" id="hGolpe">0</span></div>
-      <div class="hud-chip"><span class="lbl">Altura CP</span><span class="val" id="hAltura">63.5 mm</span></div>
-      <div class="hud-chip"><span class="lbl">Compressão</span><span class="val" id="hComp">0.0%</span></div>
-      <div class="hud-chip"><span class="lbl">Vel. Impacto</span><span class="val" id="hVel">0.0 m/s</span></div>
-    </div>
-    <div class="flash" id="flash"></div>
-    <div class="phase-badge" id="phaseBadge">Aguardando início do ensaio</div>
-  </div>
-
-  <!-- Sidebar Controls -->
-  <div class="sidebar">
-
-    <div class="card">
-      <div class="card-title">Configurações do Ensaio</div>
-
-      <div class="field">
-        <label>Tipo de Mistura Asfáltica</label>
-        <select id="selMix">
-          <option value="densa">CA Densa — Faixa C (DNIT)</option>
-          <option value="sma">SMA — Stone Matrix Asphalt</option>
-          <option value="aberta">CA Aberta — CBUQ Poroso</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Teor de Ligante Simulado: <strong id="lblTeor">5.0%</strong></label>
-        <input type="range" id="slTeor" min="3" max="7" step="0.5" value="5">
-        <div class="range-labels"><span>3%</span><span>5%</span><span>7%</span></div>
-      </div>
-
-      <div class="field">
-        <label>Energia de Compactação</label>
-        <select id="selBlows">
-          <option value="35">35 golpes / face — Leve</option>
-          <option value="50">50 golpes / face — Intermediária</option>
-          <option value="75" selected>75 golpes / face — Normal (padrão)</option>
-        </select>
-      </div>
-
-      <div class="field">
-        <label>Velocidade do Ensaio: <strong id="lblSpeed">Normal</strong></label>
-        <input type="range" id="slSpeed" min="1" max="8" step="1" value="3">
-        <div class="range-labels"><span>Lenta</span><span></span><span>Acelerada</span></div>
-      </div>
-
-      <div class="btn-row">
-        <button class="primary" id="btnStart">▶ Iniciar</button>
-        <button id="btnReset">↺ Reiniciar</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Progresso da Compactação</div>
-      <div class="stats-grid">
-        <div class="stat-box"><span class="sv" id="sGolpes">0</span><div class="sl">Golpes</div></div>
-        <div class="stat-box"><span class="sv" id="sTotal">75</span><div class="sl">Total</div></div>
-        <div class="stat-box"><span class="sv" id="sAltura">63.5</span><div class="sl">Altura (mm)</div></div>
-        <div class="stat-box"><span class="sv" id="sComp">0.0</span><div class="sl">Compress. (%)</div></div>
-      </div>
-      <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
-      <div class="phase-txt" id="phaseText">Aguardando início</div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Parâmetros Marshall</div>
-      <div class="params-grid">
-        <div class="param-box"><span class="pv" id="pStab">—</span><div class="pl">Estab. (kN)</div></div>
-        <div class="param-box"><span class="pv" id="pFlow">—</span><div class="pl">Fluência (mm)</div></div>
-        <div class="param-box"><span class="pv" id="pDens">—</span><div class="pl">MED (g/cm³)</div></div>
-        <div class="param-box"><span class="pv" id="pVoid">—</span><div class="pl">Vv (%)</div></div>
-      </div>
-    </div>
-
-  </div>
+<!-- TAB NAV -->
+<div class="tab-nav">
+  <button class="tab-btn active" data-tab="marshall">⬛ Ensaio Marshall</button>
+  <button class="tab-btn" data-tab="peneiracao">◉ Peneiração</button>
 </div>
 
-<!-- BOTTOM: Marshall Curve + Table -->
-<div class="bottom">
+<!-- ═══════════════════════════════════════════════════
+     TAB 1: MARSHALL
+════════════════════════════════════════════════════ -->
+<div id="tab-marshall" class="tab-pane">
 
-  <div class="panel">
-    <div class="panel-title">Curva Marshall</div>
-    <div class="panel-sub">Estabilidade (kN) e Fluência (mm) em função do teor de ligante (%)</div>
-    <canvas id="chartMarshall" height="200"></canvas>
-  </div>
+  <div class="main">
+    <div class="viewport" id="vpMarshall">
+      <canvas id="canvas3d"></canvas>
+      <div class="hud">
+        <div class="hud-chip"><span class="lbl">Golpe</span><span class="val" id="hGolpe">0</span></div>
+        <div class="hud-chip"><span class="lbl">Altura CP</span><span class="val" id="hAltura">63.5 mm</span></div>
+        <div class="hud-chip"><span class="lbl">Compressão</span><span class="val" id="hComp">0.0%</span></div>
+        <div class="hud-chip"><span class="lbl">Vel. Impacto</span><span class="val" id="hVel">0.0 m/s</span></div>
+      </div>
+      <div class="flash" id="flash"></div>
+      <div class="phase-badge" id="phaseBadge">Aguardando início do ensaio</div>
+    </div>
 
-  <div class="panel">
-    <div class="panel-title">Tabela de Resultados</div>
-    <div class="panel-sub">Dados simulados para a mistura selecionada — teor atual destacado</div>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Teor (%)</th>
-            <th>Estab. (kN)</th>
-            <th>Fluência (mm)</th>
-            <th>MED (g/cm³)</th>
-            <th>Vv (%)</th>
-            <th>VMA (%)</th>
-          </tr>
-        </thead>
-        <tbody id="tBody"></tbody>
-      </table>
+    <div class="sidebar">
+      <div class="card">
+        <div class="card-title">Configurações do Ensaio</div>
+        <div class="field">
+          <label>Tipo de Mistura Asfáltica</label>
+          <select id="selMix">
+            <option value="densa">CA Densa — Faixa C (DNIT)</option>
+            <option value="sma">SMA — Stone Matrix Asphalt</option>
+            <option value="aberta">CA Aberta — CBUQ Poroso</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Teor de Ligante Simulado: <strong id="lblTeor">5.0%</strong></label>
+          <input type="range" id="slTeor" min="3" max="7" step="0.5" value="5">
+          <div class="range-labels"><span>3%</span><span>5%</span><span>7%</span></div>
+        </div>
+        <div class="field">
+          <label>Energia de Compactação</label>
+          <select id="selBlows">
+            <option value="35">35 golpes / face — Leve</option>
+            <option value="50">50 golpes / face — Intermediária</option>
+            <option value="75" selected>75 golpes / face — Normal</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Velocidade do Ensaio: <strong id="lblSpeed">Normal</strong></label>
+          <input type="range" id="slSpeed" min="1" max="8" step="1" value="3">
+          <div class="range-labels"><span>Lenta</span><span></span><span>Acelerada</span></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnStart">▶ Iniciar</button>
+          <button class="btn" id="btnReset">↺ Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Progresso da Compactação</div>
+        <div class="stats-grid">
+          <div class="stat-box"><span class="sv" id="sGolpes">0</span><div class="sl">Golpes</div></div>
+          <div class="stat-box"><span class="sv" id="sTotal">75</span><div class="sl">Total</div></div>
+          <div class="stat-box"><span class="sv" id="sAltura">63.5</span><div class="sl">Altura (mm)</div></div>
+          <div class="stat-box"><span class="sv" id="sComp">0.0</span><div class="sl">Compress. (%)</div></div>
+        </div>
+        <div class="prog-bar"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+        <div class="phase-txt" id="phaseText">Aguardando início</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Parâmetros Marshall</div>
+        <div class="params-grid">
+          <div class="param-box"><span class="pv" id="pStab">—</span><div class="pl">Estab. (kN)</div></div>
+          <div class="param-box"><span class="pv" id="pFlow">—</span><div class="pl">Fluência (mm)</div></div>
+          <div class="param-box"><span class="pv" id="pDens">—</span><div class="pl">MED (g/cm³)</div></div>
+          <div class="param-box"><span class="pv" id="pVoid">—</span><div class="pl">Vv (%)</div></div>
+        </div>
+      </div>
     </div>
   </div>
 
-</div>
+  <div class="bottom">
+    <div class="panel">
+      <div class="panel-title">Curva Marshall</div>
+      <div class="panel-sub">Estabilidade (kN) e Fluência (mm) × Teor de Ligante (%)</div>
+      <canvas id="chartMarshall" height="200"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Tabela de Resultados</div>
+      <div class="panel-sub">Dados simulados para a mistura selecionada — teor atual destacado</div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Teor (%)</th><th>Estab. (kN)</th><th>Fluência (mm)</th>
+            <th>MED (g/cm³)</th><th>Vv (%)</th><th>VMA (%)</th>
+          </tr></thead>
+          <tbody id="tBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-marshall -->
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 2: PENEIRAÇÃO
+════════════════════════════════════════════════════ -->
+<div id="tab-peneiracao" class="tab-pane" hidden>
+
+  <div class="main">
+    <div class="viewport" id="vpPen">
+      <canvas id="canvasPen"></canvas>
+      <div class="hud">
+        <div class="hud-chip"><span class="lbl">Partículas</span><span class="val" id="pnPart">0</span></div>
+        <div class="hud-chip"><span class="lbl">Classificadas</span><span class="val" id="pnClass">0</span></div>
+        <div class="hud-chip"><span class="lbl">Peneira ativa</span><span class="val" id="pnSieve">—</span></div>
+      </div>
+      <div class="sieve-legend" id="sieveLegend"></div>
+      <div class="phase-badge" id="pnBadge">Aguardando início da peneiração</div>
+    </div>
+
+    <div class="sidebar">
+      <div class="card">
+        <div class="card-title">Configurações</div>
+        <div class="field">
+          <label>Tipo de Mistura</label>
+          <select id="pnSelMix">
+            <option value="densa">CA Densa — Faixa C (DNIT)</option>
+            <option value="sma">SMA — Stone Matrix Asphalt</option>
+            <option value="aberta">CA Aberta — CBUQ Poroso</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Número de Partículas</label>
+          <select id="pnSelCount">
+            <option value="80">80 partículas — Rápido</option>
+            <option value="150" selected>150 partículas — Padrão</option>
+            <option value="250">250 partículas — Detalhado</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Velocidade: <strong id="pnLblSpeed">Normal</strong></label>
+          <input type="range" id="pnSlSpeed" min="1" max="8" step="1" value="3">
+          <div class="range-labels"><span>Lenta</span><span></span><span>Rápida</span></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="pnBtnStart">▶ Iniciar</button>
+          <button class="btn" id="pnBtnReset">↺ Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Distribuição Granulométrica</div>
+        <div class="stats-grid" id="pnStatsGrid">
+          <div class="stat-box"><span class="sv" id="pnTotPart">150</span><div class="sl">Total</div></div>
+          <div class="stat-box"><span class="sv" id="pnPassed">0</span><div class="sl">Passaram tudo</div></div>
+        </div>
+        <div class="prog-bar" style="margin-top:10px;"><div class="prog-fill" id="pnProgFill" style="width:0%"></div></div>
+        <div class="phase-txt" id="pnPhaseText">Aguardando início</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Peneiras ABNT/ASTM</div>
+        <div style="display:flex;flex-direction:column;gap:4px;" id="pnSieveStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel">
+      <div class="panel-title">Curva Granulométrica</div>
+      <div class="panel-sub">% Passando × Abertura da peneira (mm) — escala logarítmica</div>
+      <canvas id="chartGrad" height="200"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Tabela Granulométrica</div>
+      <div class="panel-sub">Resultados da peneiração por série ABNT NBR 7181</div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th>Peneira</th><th>Abertura (mm)</th>
+            <th>Ret. Parc. (%)</th><th>Ret. Acum. (%)</th><th>Passando (%)</th>
+          </tr></thead>
+          <tbody id="pnTBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /tab-peneiracao -->
+
 
 <script>
-// ═══════════════════════════════════════════════════════
-//  DADOS MARSHALL (baseados em dosagens típicas DNIT/AASHTO)
-// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════
+//  TAB SWITCHING
+// ═══════════════════════════════════════════════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    const target = btn.dataset.tab;
+    document.querySelectorAll('.tab-pane').forEach(p => { p.hidden = p.id !== 'tab-' + target; });
+    if (target === 'peneiracao' && !P_initialized) P_init();
+    setTimeout(() => {
+      if (target === 'marshall') onMResize();
+      else onPResize();
+    }, 50);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+//  MARSHALL — DADOS
+// ═══════════════════════════════════════════════════════════════════
 const MIXES = {
   densa: {
-    name: 'CA Densa',
-    matColor: 0x4a3828, shininess: 0.1,
-    // teor → [stability_kN, flow_mm, density_gcm3, voids%, VMA%]
+    name: 'CA Densa', matColor: 0x4a3828, shininess: 0.1,
     pts: {
-      3.0: [7.2,  1.8, 2.280, 7.5, 15.2],
-      3.5: [8.5,  2.0, 2.308, 6.0, 14.9],
-      4.0: [9.8,  2.3, 2.337, 4.5, 14.5],
-      4.5: [11.2, 2.7, 2.358, 3.2, 14.3],
-      5.0: [12.1, 3.1, 2.370, 2.1, 14.6],
-      5.5: [11.8, 3.6, 2.362, 1.5, 15.1],
-      6.0: [10.5, 4.2, 2.344, 1.2, 15.8],
-      6.5: [9.2,  5.0, 2.320, 0.8, 16.8],
-      7.0: [8.0,  5.9, 2.291, 0.5, 17.9],
+      3.0:[7.2,1.8,2.280,7.5,15.2], 3.5:[8.5,2.0,2.308,6.0,14.9],
+      4.0:[9.8,2.3,2.337,4.5,14.5], 4.5:[11.2,2.7,2.358,3.2,14.3],
+      5.0:[12.1,3.1,2.370,2.1,14.6], 5.5:[11.8,3.6,2.362,1.5,15.1],
+      6.0:[10.5,4.2,2.344,1.2,15.8], 6.5:[9.2,5.0,2.320,0.8,16.8],
+      7.0:[8.0,5.9,2.291,0.5,17.9],
     },
     optimal: 5.0, compFactor: 0.14,
   },
   sma: {
-    name: 'SMA',
-    matColor: 0x2a3340, shininess: 0.2,
+    name: 'SMA', matColor: 0x2a3340, shininess: 0.2,
     pts: {
-      3.0: [6.0,  1.5, 2.300, 9.0, 17.5],
-      3.5: [7.5,  1.8, 2.328, 7.5, 17.1],
-      4.0: [9.1,  2.1, 2.355, 5.8, 16.6],
-      4.5: [11.6, 2.5, 2.388, 4.2, 16.4],
-      5.0: [13.2, 2.9, 2.401, 3.0, 16.5],
-      5.5: [13.0, 3.3, 2.391, 2.2, 16.9],
-      6.0: [11.9, 3.9, 2.376, 1.8, 17.5],
-      6.5: [10.3, 4.7, 2.358, 1.4, 18.3],
-      7.0: [9.0,  5.6, 2.335, 1.1, 19.2],
+      3.0:[6.0,1.5,2.300,9.0,17.5], 3.5:[7.5,1.8,2.328,7.5,17.1],
+      4.0:[9.1,2.1,2.355,5.8,16.6], 4.5:[11.6,2.5,2.388,4.2,16.4],
+      5.0:[13.2,2.9,2.401,3.0,16.5], 5.5:[13.0,3.3,2.391,2.2,16.9],
+      6.0:[11.9,3.9,2.376,1.8,17.5], 6.5:[10.3,4.7,2.358,1.4,18.3],
+      7.0:[9.0,5.6,2.335,1.1,19.2],
     },
     optimal: 5.5, compFactor: 0.11,
   },
   aberta: {
-    name: 'CA Aberta',
-    matColor: 0x503820, shininess: 0.05,
+    name: 'CA Aberta', matColor: 0x503820, shininess: 0.05,
     pts: {
-      3.0: [4.5, 1.5, 2.100, 15.0, 22.0],
-      3.5: [5.5, 1.8, 2.128, 13.0, 21.5],
-      4.0: [6.8, 2.2, 2.157, 11.0, 21.0],
-      4.5: [7.5, 2.6, 2.178,  9.0, 20.6],
-      5.0: [8.0, 3.0, 2.189,  7.5, 20.4],
-      5.5: [7.8, 3.5, 2.183,  6.5, 20.8],
-      6.0: [7.2, 4.1, 2.172,  5.8, 21.4],
-      6.5: [6.5, 4.8, 2.158,  5.2, 22.3],
-      7.0: [5.8, 5.6, 2.138,  4.8, 23.1],
+      3.0:[4.5,1.5,2.100,15.0,22.0], 3.5:[5.5,1.8,2.128,13.0,21.5],
+      4.0:[6.8,2.2,2.157,11.0,21.0], 4.5:[7.5,2.6,2.178,9.0,20.6],
+      5.0:[8.0,3.0,2.189,7.5,20.4], 5.5:[7.8,3.5,2.183,6.5,20.8],
+      6.0:[7.2,4.1,2.172,5.8,21.4], 6.5:[6.5,4.8,2.158,5.2,22.3],
+      7.0:[5.8,5.6,2.138,4.8,23.1],
     },
     optimal: 4.5, compFactor: 0.17,
   }
 };
 
-// ═══════════════════════════════════════════════════════
-//  THREE.JS — CENA 3D
-// ═══════════════════════════════════════════════════════
-let scene, camera, renderer;
-let grpMold, matMesh, hamHead, hamRod, baseDisc, particles = [];
-let raf = null, lastT = 0, theta = 0;
+// ═══════════════════════════════════════════════════════════════════
+//  MARSHALL — THREE.JS
+// ═══════════════════════════════════════════════════════════════════
+let M_scene, M_cam, M_renderer;
+let M_grpMold, M_matMesh, M_hamHead, M_hamRod;
+let M_raf = null, M_lastT = 0, M_theta = 0;
+let M_particles = [];
 
-function initScene() {
-  const wrap = document.querySelector('.viewport');
+const simCfg = { mix:'densa', blows:75, teor:5.0, speed:3 };
+const sim = { state:'idle', hamY:0, hamVel:0, hamState:'up', blow:0, compression:0, flashTimer:0 };
+const DROP_H_U = 4.0, G_SCALE = 14.0;
+
+function M_initScene() {
+  const wrap = document.getElementById('vpMarshall');
   const W = wrap.clientWidth, H = wrap.clientHeight;
-
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x060b12);
-  scene.fog = new THREE.FogExp2(0x060b12, 0.025);
-
-  camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
-  camera.position.set(7, 7, 9);
-  camera.lookAt(0, 2.5, 0);
-
-  renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3d'), antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(W, H);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.9;
-
-  // Iluminação
-  scene.add(new THREE.AmbientLight(0x334466, 1.2));
+  M_scene = new THREE.Scene();
+  M_scene.background = new THREE.Color(0x060b12);
+  M_scene.fog = new THREE.FogExp2(0x060b12, 0.025);
+  M_cam = new THREE.PerspectiveCamera(42, W/H, 0.1, 100);
+  M_renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3d'), antialias: true });
+  M_renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  M_renderer.setSize(W, H);
+  M_renderer.shadowMap.enabled = true;
+  M_renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  M_renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  M_renderer.toneMappingExposure = 0.9;
+  M_scene.add(new THREE.AmbientLight(0x334466, 1.2));
   const sun = new THREE.DirectionalLight(0xffffff, 1.1);
-  sun.position.set(6, 12, 8);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.camera.near = 0.5;
-  sun.shadow.camera.far = 40;
-  sun.shadow.camera.left = -10;
-  sun.shadow.camera.right = 10;
-  sun.shadow.camera.top = 10;
-  sun.shadow.camera.bottom = -10;
-  scene.add(sun);
-  const fill = new THREE.PointLight(0x0088cc, 0.8, 25);
-  fill.position.set(-5, 8, -5);
-  scene.add(fill);
-  const rim = new THREE.PointLight(0xffa040, 0.4, 20);
-  rim.position.set(5, 3, -5);
-  scene.add(rim);
-
-  // Chão — grid metálico
-  const grid = new THREE.GridHelper(30, 30, 0x0d1f2f, 0x0d1f2f);
-  scene.add(grid);
-
-  // Plataforma base
-  const platGeo = new THREE.CylinderGeometry(2.8, 3.0, 0.3, 48);
-  const platMat = new THREE.MeshStandardMaterial({ color: 0x1a2535, metalness: 0.9, roughness: 0.2 });
-  const plat = new THREE.Mesh(platGeo, platMat);
-  plat.position.y = 0.15;
-  plat.receiveShadow = true;
-  scene.add(plat);
-
-  // Parafusos decorativos
-  for (let i = 0; i < 6; i++) {
-    const ang = (i / 6) * Math.PI * 2;
-    const bGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.4, 8);
-    const bMat = new THREE.MeshStandardMaterial({ color: 0x546e7a, metalness: 0.95, roughness: 0.1 });
-    const bolt = new THREE.Mesh(bGeo, bMat);
-    bolt.position.set(Math.cos(ang) * 2.4, 0.35, Math.sin(ang) * 2.4);
-    scene.add(bolt);
+  sun.position.set(6,12,8); sun.castShadow = true;
+  sun.shadow.mapSize.set(2048,2048);
+  ['left','right','top','bottom'].forEach((k,i) => { sun.shadow.camera[k] = [-10,10,10,-10][i]; });
+  M_scene.add(sun);
+  M_scene.add(Object.assign(new THREE.PointLight(0x0088cc,0.8,25), {position: new THREE.Vector3(-5,8,-5)}));
+  M_scene.add(Object.assign(new THREE.PointLight(0xffa040,0.4,20), {position: new THREE.Vector3(5,3,-5)}));
+  M_scene.add(new THREE.GridHelper(30,30,0x0d1f2f,0x0d1f2f));
+  const plat = new THREE.Mesh(new THREE.CylinderGeometry(2.8,3.0,0.3,48), new THREE.MeshStandardMaterial({color:0x1a2535,metalness:0.9,roughness:0.2}));
+  plat.position.y=0.15; plat.receiveShadow=true; M_scene.add(plat);
+  for (let i=0;i<6;i++) {
+    const ang=(i/6)*Math.PI*2;
+    const bolt=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.4,8), new THREE.MeshStandardMaterial({color:0x546e7a,metalness:0.95,roughness:0.1}));
+    bolt.position.set(Math.cos(ang)*2.4,0.35,Math.sin(ang)*2.4); M_scene.add(bolt);
   }
-
-  buildMold();
-  buildHammer();
-  window.addEventListener('resize', onResize);
-  if (raf) cancelAnimationFrame(raf);
-  raf = requestAnimationFrame(loop);
+  M_buildMold(); M_buildHammer();
+  if (M_raf) cancelAnimationFrame(M_raf);
+  M_raf = requestAnimationFrame(M_loop);
 }
 
-function buildMold() {
-  if (grpMold) scene.remove(grpMold);
-  if (matMesh) scene.remove(matMesh);
-  grpMold = new THREE.Group();
-
-  // Molde cilíndrico metálico (aro externo)
-  const outerGeo = new THREE.CylinderGeometry(1.65, 1.65, 4.6, 48, 1, true);
-  const metalMat = new THREE.MeshStandardMaterial({
-    color: 0x546e7a, metalness: 0.92, roughness: 0.15,
-    side: THREE.DoubleSide, transparent: true, opacity: 0.55
-  });
-  const outerCyl = new THREE.Mesh(outerGeo, metalMat);
-  outerCyl.position.y = 2.65;
-  outerCyl.castShadow = true;
-  grpMold.add(outerCyl);
-
-  // Anéis de reforço
-  const ringGeo = new THREE.TorusGeometry(1.65, 0.07, 10, 48);
-  const ringMat = new THREE.MeshStandardMaterial({ color: 0x78909c, metalness: 0.95, roughness: 0.1 });
-  [0.3, 1.5, 2.6, 3.7, 4.95].forEach(y => {
-    const ring = new THREE.Mesh(ringGeo, ringMat);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = y;
-    grpMold.add(ring);
-  });
-
-  scene.add(grpMold);
-
-  // Material asfáltico (CP)
-  rebuildMaterial();
+function M_buildMold() {
+  if (M_grpMold) M_scene.remove(M_grpMold);
+  if (M_matMesh) M_scene.remove(M_matMesh);
+  M_grpMold = new THREE.Group();
+  const outerCyl = new THREE.Mesh(new THREE.CylinderGeometry(1.65,1.65,4.6,48,1,true), new THREE.MeshStandardMaterial({color:0x546e7a,metalness:0.92,roughness:0.15,side:THREE.DoubleSide,transparent:true,opacity:0.55}));
+  outerCyl.position.y=2.65; outerCyl.castShadow=true; M_grpMold.add(outerCyl);
+  const ringGeo=new THREE.TorusGeometry(1.65,0.07,10,48);
+  const ringMat=new THREE.MeshStandardMaterial({color:0x78909c,metalness:0.95,roughness:0.1});
+  [0.3,1.5,2.6,3.7,4.95].forEach(y=>{const r=new THREE.Mesh(ringGeo,ringMat);r.rotation.x=Math.PI/2;r.position.y=y;M_grpMold.add(r);});
+  M_scene.add(M_grpMold);
+  M_rebuildMat();
 }
 
-function rebuildMaterial() {
-  if (matMesh) scene.remove(matMesh);
-  const mix = MIXES[simCfg.mix];
-  const h = matH();
-  const geo = new THREE.CylinderGeometry(1.56, 1.56, h, 48, 4);
-  // Textura de grãos via deslocamento de vértices
-  const posArr = geo.attributes.position.array;
-  for (let i = 0; i < posArr.length; i += 3) {
-    const r = Math.sqrt(posArr[i] ** 2 + posArr[i + 2] ** 2);
-    if (r > 0.5) { // só a lateral
-      posArr[i]     += (Math.random() - 0.5) * 0.04;
-      posArr[i + 1] += (Math.random() - 0.5) * 0.03;
-      posArr[i + 2] += (Math.random() - 0.5) * 0.04;
-    }
+function M_rebuildMat() {
+  if (M_matMesh) M_scene.remove(M_matMesh);
+  const mix=MIXES[simCfg.mix], h=M_matH();
+  const geo=new THREE.CylinderGeometry(1.56,1.56,h,48,4);
+  const pos=geo.attributes.position.array;
+  for (let i=0;i<pos.length;i+=3) {
+    if (Math.sqrt(pos[i]**2+pos[i+2]**2)>0.5) { pos[i]+=(Math.random()-.5)*.04; pos[i+1]+=(Math.random()-.5)*.03; pos[i+2]+=(Math.random()-.5)*.04; }
   }
   geo.computeVertexNormals();
-  const dark = compressionRatio();
-  const col = new THREE.Color(mix.matColor);
-  col.multiplyScalar(1 - dark * 0.35);
-  const mat = new THREE.MeshStandardMaterial({
-    color: col, roughness: 0.92 - dark * 0.1, metalness: mix.shininess
-  });
-  matMesh = new THREE.Mesh(geo, mat);
-  matMesh.position.y = 0.3 + h / 2;
-  matMesh.castShadow = true;
-  matMesh.receiveShadow = true;
-  scene.add(matMesh);
+  const col=new THREE.Color(mix.matColor); col.multiplyScalar(1-sim.compression*.35);
+  M_matMesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:0.92-sim.compression*.1,metalness:mix.shininess}));
+  M_matMesh.position.y=0.3+h/2; M_matMesh.castShadow=true; M_matMesh.receiveShadow=true;
+  M_scene.add(M_matMesh);
 }
 
-function matH() {
-  return Math.max(2.6, 3.9 * (1 - compressionRatio() * 0.22));
+function M_matH() { return Math.max(2.6,3.9*(1-sim.compression*.22)); }
+function M_matTopY() { return 0.3+M_matH(); }
+
+function M_buildHammer() {
+  if (M_hamHead) M_scene.remove(M_hamHead);
+  if (M_hamRod)  M_scene.remove(M_hamRod);
+  M_hamHead=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,0.52,48), new THREE.MeshStandardMaterial({color:0x263238,metalness:0.95,roughness:0.1}));
+  M_hamHead.castShadow=true; M_scene.add(M_hamHead);
+  const chamGeo=new THREE.TorusGeometry(1.5,0.06,8,48), chamMat=new THREE.MeshStandardMaterial({color:0x37474f,metalness:0.9,roughness:0.2});
+  [-0.26,0.26].forEach(dy=>{const c=new THREE.Mesh(chamGeo,chamMat);c.rotation.x=Math.PI/2;c.position.y=dy;M_hamHead.add(c);});
+  M_hamRod=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,5.5,16), new THREE.MeshStandardMaterial({color:0x455a64,metalness:0.9,roughness:0.2}));
+  M_hamRod.castShadow=true; M_scene.add(M_hamRod);
+  M_posHammer(sim.hamY);
 }
-function matTopY() { return 0.3 + matH(); }
-function compressionRatio() { return sim.compression; }
+function M_posHammer(y) { if(!M_hamHead)return; M_hamHead.position.y=y; M_hamRod.position.y=y+2.75+0.26; }
 
-// ── Martelo ──────────────────────────────────────────────
-function buildHammer() {
-  if (hamHead) scene.remove(hamHead);
-  if (hamRod)  scene.remove(hamRod);
-
-  const hMat = new THREE.MeshStandardMaterial({ color: 0x263238, metalness: 0.95, roughness: 0.1 });
-  const headGeo = new THREE.CylinderGeometry(1.5, 1.5, 0.52, 48);
-  hamHead = new THREE.Mesh(headGeo, hMat);
-  hamHead.castShadow = true;
-  scene.add(hamHead);
-
-  // Chanfros no martelo
-  const chamGeo = new THREE.TorusGeometry(1.5, 0.06, 8, 48);
-  const chamMat = new THREE.MeshStandardMaterial({ color: 0x37474f, metalness: 0.9, roughness: 0.2 });
-  [-0.26, 0.26].forEach(dy => {
-    const ch = new THREE.Mesh(chamGeo, chamMat);
-    ch.rotation.x = Math.PI / 2;
-    ch.position.y = dy;
-    hamHead.add(ch);
-  });
-
-  const rMat = new THREE.MeshStandardMaterial({ color: 0x455a64, metalness: 0.9, roughness: 0.2 });
-  const rodGeo = new THREE.CylinderGeometry(0.11, 0.11, 5.5, 16);
-  hamRod = new THREE.Mesh(rodGeo, rMat);
-  hamRod.castShadow = true;
-  scene.add(hamRod);
-
-  positionHammer(sim.hamY);
+function onMResize() {
+  if (!M_renderer) return;
+  const wrap=document.getElementById('vpMarshall');
+  const W=wrap.clientWidth,H=wrap.clientHeight;
+  M_cam.aspect=W/H; M_cam.updateProjectionMatrix(); M_renderer.setSize(W,H);
 }
+window.addEventListener('resize', onMResize);
 
-function positionHammer(y) {
-  if (!hamHead) return;
-  hamHead.position.y = y;
-  hamRod.position.y = y + 2.75 + 0.26;
+function M_spawnImpact(y) {
+  const mix=MIXES[simCfg.mix];
+  for(let i=0;i<12;i++){
+    const geo=new THREE.SphereGeometry(0.03+Math.random()*.05,6,6);
+    const col=new THREE.Color(mix.matColor); col.multiplyScalar(1.5);
+    const p=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:1}));
+    const ang=Math.random()*Math.PI*2, r=Math.random()*1.3;
+    p.position.set(Math.cos(ang)*r,y,Math.sin(ang)*r);
+    p.userData={vx:(Math.random()-.5)*2,vy:Math.random()*3+1,vz:(Math.random()-.5)*2,life:.5+Math.random()*.4};
+    M_scene.add(p); M_particles.push(p);
+  }
 }
-
-function onResize() {
-  const wrap = document.querySelector('.viewport');
-  const W = wrap.clientWidth, H = wrap.clientHeight;
-  camera.aspect = W / H;
-  camera.updateProjectionMatrix();
-  renderer.setSize(W, H);
-}
-
-// ── Partículas de impacto ──────────────────────────────
-function spawnParticles(y) {
-  const mix = MIXES[simCfg.mix];
-  for (let i = 0; i < 12; i++) {
-    const geo = new THREE.SphereGeometry(0.03 + Math.random() * 0.05, 6, 6);
-    const col = new THREE.Color(mix.matColor);
-    col.multiplyScalar(1.5);
-    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 1 });
-    const p = new THREE.Mesh(geo, mat);
-    const ang = Math.random() * Math.PI * 2;
-    const r = Math.random() * 1.3;
-    p.position.set(Math.cos(ang) * r, y, Math.sin(ang) * r);
-    p.userData = {
-      vx: (Math.random() - 0.5) * 2,
-      vy: Math.random() * 3 + 1,
-      vz: (Math.random() - 0.5) * 2,
-      life: 0.5 + Math.random() * 0.4
-    };
-    scene.add(p);
-    particles.push(p);
+function M_updateParticles(dt) {
+  for(let i=M_particles.length-1;i>=0;i--){
+    const p=M_particles[i];
+    p.userData.vy-=9.8*dt*2; p.position.x+=p.userData.vx*dt; p.position.y+=p.userData.vy*dt; p.position.z+=p.userData.vz*dt;
+    p.userData.life-=dt;
+    if(p.userData.life<=0){M_scene.remove(p);M_particles.splice(i,1);}
   }
 }
 
-function updateParticles(dt) {
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.userData.vy -= 9.8 * dt * 2;
-    p.position.x += p.userData.vx * dt;
-    p.position.y += p.userData.vy * dt;
-    p.position.z += p.userData.vz * dt;
-    p.userData.life -= dt;
-    if (p.userData.life <= 0) {
-      scene.remove(p);
-      particles.splice(i, 1);
+function M_resetHammerTop() { sim.hamY=M_matTopY()+DROP_H_U+0.26; M_posHammer(sim.hamY); }
+
+function M_loop(t=0) {
+  M_raf=requestAnimationFrame(M_loop);
+  if(document.getElementById('tab-marshall').hidden){M_lastT=t;return;}
+  const rawDt=Math.min((t-M_lastT)/1000,0.05); M_lastT=t;
+  M_theta+=rawDt*.18;
+  M_cam.position.set(Math.sin(M_theta)*11.5,7.5,Math.cos(M_theta)*11.5);
+  M_cam.lookAt(0,2.8,0);
+  const flash=document.getElementById('flash');
+  if(sim.flashTimer>0){sim.flashTimer-=rawDt;flash.style.opacity=Math.max(0,sim.flashTimer*9).toFixed(2);}else{flash.style.opacity='0';}
+  if(sim.state==='running'){
+    const steps=simCfg.speed<=3?1:Math.floor(simCfg.speed*.8);
+    const dt=rawDt*(simCfg.speed<=3?simCfg.speed*.4:1.2)/steps;
+    for(let s=0;s<steps;s++) M_stepSim(dt);
+  }
+  M_updateParticles(rawDt);
+  M_renderer.render(M_scene,M_cam);
+}
+
+function M_stepSim(dt) {
+  if(sim.hamState==='drop'){
+    sim.hamVel+=G_SCALE*dt; sim.hamY-=sim.hamVel*dt;
+    document.getElementById('hVel').textContent=(sim.hamVel*.33).toFixed(1)+' m/s';
+    if(sim.hamY<=M_matTopY()+0.26){sim.hamY=M_matTopY()+0.26;M_impact();}
+  } else if(sim.hamState==='rise'){
+    const target=M_matTopY()+DROP_H_U+0.26;
+    sim.hamY+=(target-sim.hamY)*dt*9;
+    if(Math.abs(sim.hamY-target)<0.03){
+      sim.hamY=target;
+      if(sim.blow<simCfg.blows){sim.hamState='drop';sim.hamVel=0;}
+      else{sim.hamState='done';M_finishSim();}
     }
+  } else if(sim.hamState==='up'){sim.hamState='drop';sim.hamVel=0;}
+  M_posHammer(sim.hamY);
+  M_updateHUD();
+}
+
+function M_impact() {
+  sim.blow++; sim.hamState='rise'; sim.hamVel=0;
+  const prog=sim.blow/simCfg.blows, mix=MIXES[simCfg.mix];
+  sim.compression=Math.min(0.95,sim.compression+mix.compFactor*Math.pow(1-prog,0.6)*(0.9/simCfg.blows));
+  M_rebuildMat(); M_spawnImpact(M_matTopY()); sim.flashTimer=0.14;
+  if(M_hamHead){M_hamHead.rotation.z=(Math.random()-.5)*.08;setTimeout(()=>{if(M_hamHead)M_hamHead.rotation.z=0;},60);}
+}
+
+function M_finishSim() {
+  sim.state='done';
+  document.getElementById('btnStart').textContent='✓ Concluído';
+  document.getElementById('btnStart').disabled=true;
+  document.getElementById('phaseBadge').textContent=`Ensaio concluído — ${simCfg.blows} golpes aplicados`;
+  document.getElementById('phaseText').textContent=`CP compactado com ${simCfg.blows} golpes / face`;
+  M_showParams();
+}
+
+function M_showParams() {
+  const mix=MIXES[simCfg.mix], key=simCfg.teor;
+  const nearest=Object.keys(mix.pts).map(Number).reduce((a,b)=>Math.abs(b-key)<Math.abs(a-key)?b:a);
+  const d=mix.pts[nearest];
+  document.getElementById('pStab').textContent=d[0].toFixed(1);
+  document.getElementById('pFlow').textContent=d[1].toFixed(1);
+  document.getElementById('pDens').textContent=d[2].toFixed(3);
+  document.getElementById('pVoid').textContent=d[3].toFixed(1);
+}
+
+function M_updateHUD() {
+  const heightMM=(63.5*(1-sim.compression*.22)).toFixed(1), compPct=(sim.compression*22).toFixed(1), prog=sim.blow/simCfg.blows;
+  document.getElementById('hGolpe').textContent=sim.blow;
+  document.getElementById('hAltura').textContent=heightMM+' mm';
+  document.getElementById('hComp').textContent=compPct+'%';
+  document.getElementById('sGolpes').textContent=sim.blow;
+  document.getElementById('sAltura').textContent=heightMM;
+  document.getElementById('sComp').textContent=compPct;
+  document.getElementById('progFill').style.width=(prog*100).toFixed(1)+'%';
+  if(sim.state==='running'){
+    document.getElementById('phaseBadge').textContent=sim.blow<simCfg.blows?`Golpe ${sim.blow} de ${simCfg.blows} — compactando`:'Finalizando…';
+    document.getElementById('phaseText').textContent=`${simCfg.blows-sim.blow} golpes restantes`;
   }
+  if(sim.state==='running'&&sim.blow>=Math.floor(simCfg.blows/2)) M_showParams();
 }
 
-// ═══════════════════════════════════════════════════════
-//  SIMULAÇÃO
-// ═══════════════════════════════════════════════════════
-const simCfg = { mix: 'densa', blows: 75, teor: 5.0, speed: 3 };
-const sim = {
-  state: 'idle', // idle | running | done
-  hamY: 0,
-  hamVel: 0,
-  hamState: 'up', // up | drop | rise | done
-  blow: 0,
-  compression: 0,
-  flashTimer: 0,
-};
-
-const DROP_H_U = 4.0;  // unidades Three.js ≈ 457mm
-const G_SCALE  = 14.0; // gravidade escalada para a cena
-
-function resetHammerToTop() {
-  sim.hamY = matTopY() + DROP_H_U + 0.26;
-  positionHammer(sim.hamY);
-}
-
-function loop(t = 0) {
-  raf = requestAnimationFrame(loop);
-  const rawDt = Math.min((t - lastT) / 1000, 0.05);
-  lastT = t;
-
-  // Órbita suave da câmera
-  theta += rawDt * 0.18;
-  const dist = 11.5;
-  camera.position.set(Math.sin(theta) * dist, 7.5, Math.cos(theta) * dist);
-  camera.lookAt(0, 2.8, 0);
-
-  // Flash de impacto
-  const flash = document.getElementById('flash');
-  if (sim.flashTimer > 0) {
-    sim.flashTimer -= rawDt;
-    flash.style.opacity = Math.max(0, sim.flashTimer * 9).toFixed(2);
-  } else {
-    flash.style.opacity = '0';
-  }
-
-  // Step de simulação com velocidade escalada
-  if (sim.state === 'running') {
-    const steps = simCfg.speed <= 3 ? 1 : Math.floor(simCfg.speed * 0.8);
-    const dt = rawDt * (simCfg.speed <= 3 ? simCfg.speed * 0.4 : 1.2) / steps;
-    for (let s = 0; s < steps; s++) stepSim(dt);
-  }
-
-  updateParticles(rawDt);
-  renderer.render(scene, camera);
-}
-
-function stepSim(dt) {
-  if (sim.hamState === 'drop') {
-    sim.hamVel += G_SCALE * dt;
-    sim.hamY   -= sim.hamVel * dt;
-    document.getElementById('hVel').textContent = (sim.hamVel * 0.33).toFixed(1) + ' m/s';
-
-    if (sim.hamY <= matTopY() + 0.26) {
-      sim.hamY = matTopY() + 0.26;
-      impact();
-    }
-  } else if (sim.hamState === 'rise') {
-    const target = matTopY() + DROP_H_U + 0.26;
-    sim.hamY += (target - sim.hamY) * dt * 9;
-    if (Math.abs(sim.hamY - target) < 0.03) {
-      sim.hamY = target;
-      if (sim.blow < simCfg.blows) {
-        sim.hamState = 'drop';
-        sim.hamVel = 0;
-      } else {
-        sim.hamState = 'done';
-        finishSim();
-      }
-    }
-  } else if (sim.hamState === 'up') {
-    sim.hamState = 'drop';
-    sim.hamVel = 0;
-  }
-
-  positionHammer(sim.hamY);
-  updateHUD();
-}
-
-function impact() {
-  sim.blow++;
-  sim.hamState = 'rise';
-  sim.hamVel = 0;
-
-  // Compressão logarítmica: maior nos primeiros golpes
-  const prog = sim.blow / simCfg.blows;
-  const mix = MIXES[simCfg.mix];
-  const delta = mix.compFactor * Math.pow(1 - prog, 0.6) * (0.9 / simCfg.blows);
-  sim.compression = Math.min(0.95, sim.compression + delta);
-
-  // Atualiza CP visualmente
-  rebuildMaterial();
-
-  // Partículas e flash
-  spawnParticles(matTopY());
-  sim.flashTimer = 0.14;
-
-  // Vibração sutil do martelo
-  if (hamHead) {
-    hamHead.rotation.z = (Math.random() - 0.5) * 0.08;
-    setTimeout(() => { if (hamHead) hamHead.rotation.z = 0; }, 60);
-  }
-}
-
-function finishSim() {
-  sim.state = 'done';
-  document.getElementById('btnStart').textContent = '✓ Concluído';
-  document.getElementById('btnStart').disabled = true;
-  document.getElementById('phaseBadge').textContent = `Ensaio concluído — ${simCfg.blows} golpes aplicados`;
-  document.getElementById('phaseText').textContent = `CP compactado com ${simCfg.blows} golpes / face`;
-  showMarshallParams();
-}
-
-function showMarshallParams() {
-  const mix = MIXES[simCfg.mix];
-  const key = simCfg.teor;
-  const nearest = Object.keys(mix.pts).map(Number).reduce((a, b) =>
-    Math.abs(b - key) < Math.abs(a - key) ? b : a);
-  const d = mix.pts[nearest];
-  document.getElementById('pStab').textContent = d[0].toFixed(1);
-  document.getElementById('pFlow').textContent = d[1].toFixed(1);
-  document.getElementById('pDens').textContent = d[2].toFixed(3);
-  document.getElementById('pVoid').textContent = d[3].toFixed(1);
-}
-
-function updateHUD() {
-  const heightMM = (63.5 * (1 - sim.compression * 0.22)).toFixed(1);
-  const compPct  = (sim.compression * 22).toFixed(1);
-  const prog     = sim.blow / simCfg.blows;
-
-  document.getElementById('hGolpe').textContent = sim.blow;
-  document.getElementById('hAltura').textContent = heightMM + ' mm';
-  document.getElementById('hComp').textContent   = compPct + '%';
-
-  document.getElementById('sGolpes').textContent = sim.blow;
-  document.getElementById('sAltura').textContent = heightMM;
-  document.getElementById('sComp').textContent   = compPct;
-
-  document.getElementById('progFill').style.width = (prog * 100).toFixed(1) + '%';
-
-  if (sim.state === 'running') {
-    document.getElementById('phaseBadge').textContent =
-      sim.blow < simCfg.blows
-        ? `Golpe ${sim.blow} de ${simCfg.blows} — compactando`
-        : 'Finalizando ensaio…';
-    document.getElementById('phaseText').textContent =
-      `${simCfg.blows - sim.blow} golpes restantes`;
-  }
-
-  if (sim.state === 'running' && sim.blow >= Math.floor(simCfg.blows / 2)) showMarshallParams();
-}
-
-// ═══════════════════════════════════════════════════════
-//  CONTROLES
-// ═══════════════════════════════════════════════════════
-document.getElementById('btnStart').addEventListener('click', () => {
-  if (sim.state !== 'idle') return;
-  sim.state = 'running';
-  sim.hamState = 'up';
-  document.getElementById('btnStart').textContent = '⏸ Executando…';
-  document.getElementById('btnStart').disabled = true;
-  document.getElementById('phaseBadge').textContent = 'Iniciando compactação…';
+// Marshall controls
+document.getElementById('btnStart').addEventListener('click',()=>{
+  if(sim.state!=='idle')return;
+  sim.state='running'; sim.hamState='up';
+  document.getElementById('btnStart').textContent='⏸ Executando…';
+  document.getElementById('btnStart').disabled=true;
+  document.getElementById('phaseBadge').textContent='Iniciando compactação…';
 });
-
-document.getElementById('btnReset').addEventListener('click', doReset);
-
-function doReset() {
-  sim.state = 'idle'; sim.blow = 0; sim.compression = 0;
-  sim.hamState = 'up'; sim.hamVel = 0; sim.flashTimer = 0;
-  simCfg.mix   = document.getElementById('selMix').value;
-  simCfg.blows = parseInt(document.getElementById('selBlows').value);
-  simCfg.teor  = parseFloat(document.getElementById('slTeor').value);
-  simCfg.speed = parseInt(document.getElementById('slSpeed').value);
-
-  buildMold();
-  buildHammer();
-  resetHammerToTop();
-
-  document.getElementById('btnStart').textContent  = '▶ Iniciar';
-  document.getElementById('btnStart').disabled     = false;
-  document.getElementById('sTotal').textContent    = simCfg.blows;
-  document.getElementById('phaseBadge').textContent = 'Aguardando início do ensaio';
-  document.getElementById('phaseText').textContent  = 'Aguardando início';
-  document.getElementById('progFill').style.width   = '0%';
-  document.getElementById('hGolpe').textContent     = '0';
-  document.getElementById('hAltura').textContent    = '63.5 mm';
-  document.getElementById('hComp').textContent      = '0.0%';
-  document.getElementById('hVel').textContent       = '0.0 m/s';
-  document.getElementById('sGolpes').textContent    = '0';
-  document.getElementById('sAltura').textContent    = '63.5';
-  document.getElementById('sComp').textContent      = '0.0';
-  document.getElementById('pStab').textContent      = '—';
-  document.getElementById('pFlow').textContent      = '—';
-  document.getElementById('pDens').textContent      = '—';
-  document.getElementById('pVoid').textContent      = '—';
-  document.getElementById('flash').style.opacity    = '0';
-
-  updateChart();
-  updateTable();
+document.getElementById('btnReset').addEventListener('click',M_doReset);
+function M_doReset(){
+  sim.state='idle';sim.blow=0;sim.compression=0;sim.hamState='up';sim.hamVel=0;sim.flashTimer=0;
+  simCfg.mix=document.getElementById('selMix').value;
+  simCfg.blows=parseInt(document.getElementById('selBlows').value);
+  simCfg.teor=parseFloat(document.getElementById('slTeor').value);
+  simCfg.speed=parseInt(document.getElementById('slSpeed').value);
+  M_buildMold();M_buildHammer();M_resetHammerTop();
+  document.getElementById('btnStart').textContent='▶ Iniciar';
+  document.getElementById('btnStart').disabled=false;
+  document.getElementById('sTotal').textContent=simCfg.blows;
+  document.getElementById('phaseBadge').textContent='Aguardando início do ensaio';
+  document.getElementById('phaseText').textContent='Aguardando início';
+  document.getElementById('progFill').style.width='0%';
+  ['hGolpe','hComp','sGolpes','sComp'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('hAltura').textContent='63.5 mm';
+  document.getElementById('hVel').textContent='0.0 m/s';
+  document.getElementById('sAltura').textContent='63.5';
+  ['pStab','pFlow','pDens','pVoid'].forEach(id=>document.getElementById(id).textContent='—');
+  document.getElementById('flash').style.opacity='0';
+  M_updateChart();M_updateTable();
 }
+document.getElementById('selMix').addEventListener('change',()=>{simCfg.mix=document.getElementById('selMix').value;if(sim.state==='idle'){M_rebuildMat();M_updateChart();M_updateTable();}});
+document.getElementById('slTeor').addEventListener('input',e=>{simCfg.teor=parseFloat(e.target.value);document.getElementById('lblTeor').textContent=simCfg.teor.toFixed(1)+'%';M_updateChart();M_updateTable();if(sim.state!=='idle')M_showParams();});
+document.getElementById('slSpeed').addEventListener('input',e=>{simCfg.speed=parseInt(e.target.value);const n={1:'Muito lenta',2:'Lenta',3:'Normal',4:'Rápida',5:'Rápida',6:'Acelerada',7:'Acelerada',8:'Máxima'};document.getElementById('lblSpeed').textContent=n[simCfg.speed];});
+document.getElementById('selBlows').addEventListener('change',e=>{if(sim.state==='idle'){simCfg.blows=parseInt(e.target.value);document.getElementById('sTotal').textContent=simCfg.blows;}});
 
-document.getElementById('selMix').addEventListener('change', () => {
-  simCfg.mix = document.getElementById('selMix').value;
-  if (sim.state === 'idle') { rebuildMaterial(); updateChart(); updateTable(); }
-});
-
-document.getElementById('slTeor').addEventListener('input', e => {
-  simCfg.teor = parseFloat(e.target.value);
-  document.getElementById('lblTeor').textContent = simCfg.teor.toFixed(1) + '%';
-  updateChart(); updateTable();
-  if (sim.state !== 'idle') showMarshallParams();
-});
-
-document.getElementById('slSpeed').addEventListener('input', e => {
-  simCfg.speed = parseInt(e.target.value);
-  const names = { 1:'Muito lenta', 2:'Lenta', 3:'Normal', 4:'Rápida', 5:'Rápida', 6:'Acelerada', 7:'Acelerada', 8:'Máxima' };
-  document.getElementById('lblSpeed').textContent = names[simCfg.speed] || simCfg.speed + '×';
-});
-
-document.getElementById('selBlows').addEventListener('change', e => {
-  if (sim.state === 'idle') {
-    simCfg.blows = parseInt(e.target.value);
-    document.getElementById('sTotal').textContent = simCfg.blows;
-  }
-});
-
-// ═══════════════════════════════════════════════════════
-//  CHART MARSHALL
-// ═══════════════════════════════════════════════════════
-let marshChart = null;
-
-function updateChart() {
-  const mix = MIXES[simCfg.mix];
-  const teors = Object.keys(mix.pts).map(Number).sort((a, b) => a - b);
-  const stab  = teors.map(t => mix.pts[t][0]);
-  const flow  = teors.map(t => mix.pts[t][1]);
-  const curI  = teors.findIndex(t => Math.abs(t - simCfg.teor) < 0.01);
-
-  const ptColors = teors.map(t => Math.abs(t - simCfg.teor) < 0.01 ? '#ff7c20' : '#00d4ff');
-  const ptSizes  = teors.map(t => Math.abs(t - simCfg.teor) < 0.01 ? 7 : 4);
-
-  if (marshChart) marshChart.destroy();
-  const ctx = document.getElementById('chartMarshall').getContext('2d');
-
-  marshChart = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: teors.map(t => t.toFixed(1) + '%'),
-      datasets: [
-        {
-          label: 'Estabilidade (kN)',
-          data: stab,
-          borderColor: '#00d4ff',
-          backgroundColor: 'rgba(0,212,255,0.08)',
-          tension: 0.45, fill: true,
-          yAxisID: 'yL',
-          pointBackgroundColor: ptColors,
-          pointRadius: ptSizes,
-          pointBorderColor: 'transparent',
-          borderWidth: 2,
-        },
-        {
-          label: 'Fluência (mm)',
-          data: flow,
-          borderColor: '#ff7c20',
-          backgroundColor: 'transparent',
-          tension: 0.45, fill: false,
-          yAxisID: 'yR',
-          borderDash: [5, 3],
-          pointBackgroundColor: '#ff7c20',
-          pointRadius: 3,
-          borderWidth: 2,
-        },
-      ]
-    },
-    options: {
-      responsive: true,
-      interaction: { mode: 'index', intersect: false },
-      animation: { duration: 300 },
-      plugins: {
-        legend: { labels: { color: '#7a90aa', font: { family: 'Inter', size: 11 }, padding: 12 } },
-        tooltip: {
-          backgroundColor: '#111820',
-          titleColor: '#e2eaf4',
-          bodyColor: '#7a90aa',
-          borderColor: '#1e2d40',
-          borderWidth: 1,
-          padding: 10,
-        }
-      },
-      scales: {
-        x: {
-          ticks: { color: '#7a90aa', font: { family: 'JetBrains Mono', size: 10 } },
-          grid:  { color: '#0d1f2f' },
-        },
-        yL: {
-          type: 'linear', position: 'left',
-          title: { display: true, text: 'Estabilidade (kN)', color: '#00d4ff', font: { size: 10 } },
-          ticks: { color: '#00d4ff', font: { family: 'JetBrains Mono', size: 10 } },
-          grid:  { color: '#0d1f2f' },
-        },
-        yR: {
-          type: 'linear', position: 'right',
-          title: { display: true, text: 'Fluência (mm)', color: '#ff7c20', font: { size: 10 } },
-          ticks: { color: '#ff7c20', font: { family: 'JetBrains Mono', size: 10 } },
-          grid:  { drawOnChartArea: false },
-        },
-      }
-    }
+let M_chart=null;
+function M_updateChart(){
+  const mix=MIXES[simCfg.mix], teors=Object.keys(mix.pts).map(Number).sort((a,b)=>a-b);
+  const ptC=teors.map(t=>Math.abs(t-simCfg.teor)<.01?'#ff7c20':'#00d4ff');
+  const ptS=teors.map(t=>Math.abs(t-simCfg.teor)<.01?7:4);
+  if(M_chart)M_chart.destroy();
+  M_chart=new Chart(document.getElementById('chartMarshall').getContext('2d'),{
+    type:'line',
+    data:{labels:teors.map(t=>t.toFixed(1)+'%'),datasets:[
+      {label:'Estabilidade (kN)',data:teors.map(t=>mix.pts[t][0]),borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.08)',tension:.45,fill:true,yAxisID:'yL',pointBackgroundColor:ptC,pointRadius:ptS,pointBorderColor:'transparent',borderWidth:2},
+      {label:'Fluência (mm)',data:teors.map(t=>mix.pts[t][1]),borderColor:'#ff7c20',backgroundColor:'transparent',tension:.45,fill:false,yAxisID:'yR',borderDash:[5,3],pointBackgroundColor:'#ff7c20',pointRadius:3,borderWidth:2},
+    ]},
+    options:{responsive:true,interaction:{mode:'index',intersect:false},animation:{duration:300},
+      plugins:{legend:{labels:{color:'#7a90aa',font:{family:'Inter',size:11},padding:12}},tooltip:{backgroundColor:'#111820',titleColor:'#e2eaf4',bodyColor:'#7a90aa',borderColor:'#1e2d40',borderWidth:1,padding:10}},
+      scales:{x:{ticks:{color:'#7a90aa',font:{family:'JetBrains Mono',size:10}},grid:{color:'#0d1f2f'}},yL:{type:'linear',position:'left',title:{display:true,text:'Estabilidade (kN)',color:'#00d4ff',font:{size:10}},ticks:{color:'#00d4ff',font:{family:'JetBrains Mono',size:10}},grid:{color:'#0d1f2f'}},yR:{type:'linear',position:'right',title:{display:true,text:'Fluência (mm)',color:'#ff7c20',font:{size:10}},ticks:{color:'#ff7c20',font:{family:'JetBrains Mono',size:10}},grid:{drawOnChartArea:false}}}}
   });
 }
-
-// ═══════════════════════════════════════════════════════
-//  TABELA DE RESULTADOS
-// ═══════════════════════════════════════════════════════
-function updateTable() {
-  const mix   = MIXES[simCfg.mix];
-  const teors = Object.keys(mix.pts).map(Number).sort((a, b) => a - b);
-  const tbody = document.getElementById('tBody');
-  tbody.innerHTML = '';
-  teors.forEach(t => {
-    const d  = mix.pts[t];
-    const isCur = Math.abs(t - simCfg.teor) < 0.01;
-    const isOpt = Math.abs(t - mix.optimal) < 0.01;
-    const tr = document.createElement('tr');
-    if (isCur) tr.className = 'cur-row';
-    else if (isOpt) tr.className = 'opt-row';
-    tr.innerHTML =
-      `<td>${t.toFixed(1)}%${isCur ? ' ◀' : (isOpt ? ' ★' : '')}</td>` +
-      `<td>${d[0].toFixed(1)}</td><td>${d[1].toFixed(1)}</td>` +
-      `<td>${d[2].toFixed(3)}</td><td>${d[3].toFixed(1)}</td><td>${d[4].toFixed(1)}</td>`;
+function M_updateTable(){
+  const mix=MIXES[simCfg.mix], teors=Object.keys(mix.pts).map(Number).sort((a,b)=>a-b), tbody=document.getElementById('tBody');
+  tbody.innerHTML='';
+  teors.forEach(t=>{
+    const d=mix.pts[t], isCur=Math.abs(t-simCfg.teor)<.01, isOpt=Math.abs(t-mix.optimal)<.01;
+    const tr=document.createElement('tr');
+    if(isCur)tr.className='cur-row'; else if(isOpt)tr.className='opt-row';
+    tr.innerHTML=`<td>${t.toFixed(1)}%${isCur?' ◀':(isOpt?' ★':'')}</td><td>${d[0].toFixed(1)}</td><td>${d[1].toFixed(1)}</td><td>${d[2].toFixed(3)}</td><td>${d[3].toFixed(1)}</td><td>${d[4].toFixed(1)}</td>`;
     tbody.appendChild(tr);
   });
 }
 
-// ═══════════════════════════════════════════════════════
-//  BOOTSTRAP
-// ═══════════════════════════════════════════════════════
-simCfg.teor  = parseFloat(document.getElementById('slTeor').value);
-simCfg.mix   = document.getElementById('selMix').value;
-simCfg.blows = parseInt(document.getElementById('selBlows').value);
-simCfg.speed = parseInt(document.getElementById('slSpeed').value);
-document.getElementById('sTotal').textContent = simCfg.blows;
+// Marshall bootstrap
+simCfg.teor=parseFloat(document.getElementById('slTeor').value);
+simCfg.mix=document.getElementById('selMix').value;
+simCfg.blows=parseInt(document.getElementById('selBlows').value);
+simCfg.speed=parseInt(document.getElementById('slSpeed').value);
+document.getElementById('sTotal').textContent=simCfg.blows;
+M_initScene(); M_resetHammerTop(); M_updateChart(); M_updateTable();
 
-initScene();
-resetHammerToTop();
-updateChart();
-updateTable();
+
+// ═══════════════════════════════════════════════════════════════════
+//  PENEIRAÇÃO — DADOS
+// ═══════════════════════════════════════════════════════════════════
+const GRADS = {
+  densa:{ name:'CA Densa — Faixa C', pts:[[25.4,100,100,100],[19.1,100,95,100],[12.7,95,80,100],[9.5,83,70,90],[4.75,60,44,72],[2.0,38,22,50],[0.42,18,8,26],[0.18,11,4,16],[0.075,7,2,10]] },
+  sma:  { name:'SMA 12.5',           pts:[[25.4,100,100,100],[19.1,100,100,100],[12.7,100,85,100],[9.5,90,50,75],[4.75,30,20,35],[2.0,22,15,26],[0.42,16,12,22],[0.18,14,10,18],[0.075,10,8,13]] },
+  aberta:{ name:'CA Aberta',         pts:[[25.4,100,100,100],[19.1,100,100,100],[12.7,85,75,95],[9.5,60,50,75],[4.75,25,15,35],[2.0,10,5,18],[0.42,6,2,8],[0.18,4,1,6],[0.075,3,0,5]] }
+};
+
+const PN_SIEVES = [
+  {label:'1"',    mm:25.4, lines:2 },
+  {label:'3/4"',  mm:19.1, lines:2 },
+  {label:'1/2"',  mm:12.7, lines:3 },
+  {label:'3/8"',  mm:9.5,  lines:4 },
+  {label:'Nº 4',  mm:4.75, lines:7 },
+  {label:'Nº 10', mm:2.0,  lines:11},
+  {label:'Nº 40', mm:0.42, lines:18},
+  {label:'Nº 80', mm:0.18, lines:24},
+  {label:'Nº 200',mm:0.075,lines:32},
+  {label:'Fundo', mm:0,    lines:1 },
+];
+
+// Particle visual sizes per sieve index
+const PN_SIZES  = [0.0,0.0,0.46,0.38,0.28,0.20,0.13,0.09,0.06,0.04];
+// Colors: coarse=red-brown, mid=amber, fine=tan, fines=gray
+const PN_COLORS = [0,0,0x9e3f1f,0xb05520,0xc47030,0xb08860,0xa09070,0x9a9080,0xb0a898,0xc8c0b8];
+// Sieve Y positions top→bottom in 3D
+const PN_Y = [27,24,21,18,15,12,9,6,3,0];
+
+// ═══════════════════════════════════════════════════════════════════
+//  PENEIRAÇÃO — THREE.JS
+// ═══════════════════════════════════════════════════════════════════
+let P_scene, P_cam, P_renderer, P_raf=null, P_lastT=0, P_theta=0;
+let P_initialized=false;
+let P_sieveGroups=[];
+let P_partMeshes=[], P_partData=[];
+let P_sieveCounts=new Array(10).fill(0);
+
+const P_cfg = { mix:'densa', count:150, speed:3 };
+const P_sim = { state:'idle', queue:[], nextSpawn:0, spawnTimer:0, spawned:0, classified:0 };
+
+function P_makeSieveTex(lines) {
+  const sz=256, c=document.createElement('canvas'); c.width=c.height=sz;
+  const ctx=c.getContext('2d'); ctx.clearRect(0,0,sz,sz);
+  if(lines===1){
+    ctx.strokeStyle='rgba(84,110,122,0.9)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(sz/2,0); ctx.lineTo(sz/2,sz); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0,sz/2); ctx.lineTo(sz,sz/2); ctx.stroke();
+    return new THREE.CanvasTexture(c);
+  }
+  ctx.strokeStyle='rgba(84,110,122,0.85)'; ctx.lineWidth=Math.max(1,2-lines/20);
+  const step=sz/lines;
+  for(let i=0;i<=lines;i++){const p=i*step;ctx.beginPath();ctx.moveTo(p,0);ctx.lineTo(p,sz);ctx.stroke();ctx.beginPath();ctx.moveTo(0,p);ctx.lineTo(sz,p);ctx.stroke();}
+  return new THREE.CanvasTexture(c);
+}
+
+function P_makeLabelSprite(label, mm) {
+  const c=document.createElement('canvas'); c.width=240; c.height=56;
+  const ctx=c.getContext('2d'); ctx.clearRect(0,0,240,56);
+  ctx.font='bold 22px monospace'; ctx.fillStyle='#7a90aa'; ctx.fillText(label,8,30);
+  if(mm>0){ctx.font='13px monospace';ctx.fillStyle='#3a4a60';ctx.fillText(mm+' mm',8,48);}
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));
+  sp.scale.set(3.0,0.7,1); sp.position.set(3.1,0,0); return sp;
+}
+
+function P_buildSieves() {
+  P_sieveGroups.forEach(g=>P_scene.remove(g)); P_sieveGroups=[];
+  const metalMat=new THREE.MeshStandardMaterial({color:0x455a64,metalness:0.9,roughness:0.2});
+  PN_SIEVES.forEach((s,i)=>{
+    const grp=new THREE.Group(); grp.position.y=PN_Y[i];
+    // Outer ring
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(1.85,0.08,8,48),metalMat.clone());
+    ring.rotation.x=Math.PI/2; grp.add(ring);
+    // Short side wall
+    const wall=new THREE.Mesh(new THREE.CylinderGeometry(1.85,1.85,.35,48,1,true), new THREE.MeshStandardMaterial({color:0x37474f,metalness:.8,roughness:.3,side:THREE.DoubleSide,transparent:true,opacity:.5}));
+    wall.position.y=-.175; grp.add(wall);
+    // Bottom ring
+    const bRing=new THREE.Mesh(new THREE.TorusGeometry(1.85,0.06,8,48),metalMat.clone());
+    bRing.rotation.x=Math.PI/2; bRing.position.y=-.35; grp.add(bRing);
+    // Mesh disc
+    const tex=P_makeSieveTex(s.lines);
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(1.82,48), new THREE.MeshStandardMaterial({map:tex,side:THREE.DoubleSide,transparent:true,opacity:.9,roughness:.8,metalness:.1}));
+    disc.rotation.x=-Math.PI/2; grp.add(disc);
+    // Label
+    grp.add(P_makeLabelSprite(s.label,s.mm));
+    P_scene.add(grp); P_sieveGroups.push(grp);
+  });
+}
+
+function P_init() {
+  P_initialized=true;
+  const wrap=document.getElementById('vpPen');
+  const W=wrap.clientWidth, H=wrap.clientHeight;
+  P_scene=new THREE.Scene();
+  P_scene.background=new THREE.Color(0x060b12);
+  P_scene.fog=new THREE.FogExp2(0x060b12,0.015);
+  P_cam=new THREE.PerspectiveCamera(40,W/H,.1,120);
+  P_cam.position.set(10,14,22); P_cam.lookAt(0,13,0);
+  P_renderer=new THREE.WebGLRenderer({canvas:document.getElementById('canvasPen'),antialias:true});
+  P_renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  P_renderer.setSize(W,H);
+  P_renderer.shadowMap.enabled=true;
+  P_renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  P_renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  P_renderer.toneMappingExposure=0.85;
+  // Lights
+  P_scene.add(new THREE.AmbientLight(0x334466,1.0));
+  const sun=new THREE.DirectionalLight(0xffffff,1.0); sun.position.set(8,20,10); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); P_scene.add(sun);
+  P_scene.add(Object.assign(new THREE.PointLight(0x0088cc,.7,50),{position:new THREE.Vector3(-8,20,-5)}));
+  P_scene.add(Object.assign(new THREE.PointLight(0xffa040,.3,40),{position:new THREE.Vector3(8,5,-8)}));
+  // Grid
+  P_scene.add(new THREE.GridHelper(40,40,0x0d1f2f,0x0d1f2f));
+  // Support frame
+  const frameMat=new THREE.MeshStandardMaterial({color:0x1a2535,metalness:.9,roughness:.2});
+  [-2.5,2.5].forEach(x=>{[-2.5,2.5].forEach(z=>{
+    const col=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,30,8),frameMat);
+    col.position.set(x,15,z); P_scene.add(col);
+  });});
+  P_buildSieves();
+  P_buildLegend();
+  P_updateGradChart();
+  P_updateGradTable();
+  window.addEventListener('resize',onPResize);
+  P_raf=requestAnimationFrame(P_loop);
+}
+
+function P_buildLegend() {
+  const leg=document.getElementById('sieveLegend'); leg.innerHTML='';
+  const categories=[
+    {color:'#9e3f1f',label:'Britas (>9.5mm)'},
+    {color:'#c47030',label:'Cascalho (2-9.5mm)'},
+    {color:'#a09070',label:'Areia (0.075-2mm)'},
+    {color:'#c8c0b8',label:'Finos (<0.075mm)'},
+  ];
+  categories.forEach(c=>{
+    const row=document.createElement('div'); row.className='sieve-leg-row';
+    row.innerHTML=`<span class="sieve-leg-dot" style="background:${c.color}"></span>${c.label}`;
+    leg.appendChild(row);
+  });
+}
+
+function onPResize() {
+  if(!P_renderer)return;
+  const wrap=document.getElementById('vpPen');
+  const W=wrap.clientWidth,H=wrap.clientHeight;
+  P_cam.aspect=W/H; P_cam.updateProjectionMatrix(); P_renderer.setSize(W,H);
+}
+
+function P_buildQueue() {
+  // Calculate % retained at each sieve
+  const grad=GRADS[P_cfg.mix];
+  const pts=grad.pts; // [mm, %pass, min, max]
+  // PN_SIEVES order: 1" 3/4" 1/2" 3/8" #4 #10 #40 #80 #200 Fundo
+  const sieveMMs=PN_SIEVES.map(s=>s.mm);
+  const totalParts=P_cfg.count;
+
+  // Build passing values aligned to sieve order
+  const passingBySieve=sieveMMs.map(mm=>{
+    if(mm===0)return 0;
+    const pt=pts.find(p=>Math.abs(p[0]-mm)<.001);
+    return pt?pt[1]:100;
+  });
+
+  // % retained at each sieve (top to bottom)
+  const retained=sieveMMs.map((_,i)=>{
+    const prevPassing=(i===0)?100:passingBySieve[i-1];
+    const curPassing=passingBySieve[i];
+    return Math.max(0,prevPassing-curPassing);
+  });
+  // Pan: whatever passes all sieves
+  retained[9]=passingBySieve[8]; // passes #200
+
+  // Distribute particles
+  const counts=retained.map(r=>Math.round(r*totalParts/100));
+  // Adjust rounding
+  const diff=totalParts-counts.reduce((a,b)=>a+b,0);
+  counts[9]+=diff;
+
+  const queue=[];
+  counts.forEach((n,sieveIdx)=>{
+    for(let i=0;i<n;i++) queue.push(sieveIdx);
+  });
+  // Shuffle
+  for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
+  return queue;
+}
+
+function P_spawnParticle(sieveIdx) {
+  const sz=PN_SIZES[sieveIdx]||0.04;
+  const col=PN_COLORS[sieveIdx]||0xc8c0b8;
+  const geo=new THREE.SphereGeometry(sz,8,6);
+  const mat=new THREE.MeshStandardMaterial({color:col,roughness:.85,metalness:.05});
+  const mesh=new THREE.Mesh(geo,mat); mesh.castShadow=true;
+  const sx=(Math.random()-.5)*1.2, sz2=(Math.random()-.5)*1.2;
+  mesh.position.set(sx,32+Math.random()*2,sz2);
+  P_scene.add(mesh);
+  // Target on destination sieve
+  const ang=Math.random()*Math.PI*2;
+  const r=Math.sqrt(Math.random())*(1.65-sz);
+  const tx=Math.cos(ang)*r, tz=Math.sin(ang)*r;
+  const stackH=P_sieveCounts[sieveIdx]*sz*2.1;
+  P_sieveCounts[sieveIdx]++;
+  const ty=PN_Y[sieveIdx]+0.08+sz+stackH;
+  const fallDist=mesh.position.y-ty;
+  const fallDur=Math.max(.3,fallDist/(10+Math.random()*5));
+  P_partMeshes.push(mesh);
+  P_partData.push({ sieveIdx, tx, ty, tz, sx, sy:mesh.position.y, sz2, phase:'fall', t:0, fallDur, bounceT:0, bounceAmp:sz*.5 });
+}
+
+function P_updateParticles(dt) {
+  for(let i=0;i<P_partData.length;i++){
+    const d=P_partData[i], m=P_partMeshes[i];
+    if(d.phase==='fall'){
+      d.t+=dt;
+      const prog=Math.min(1,d.t/d.fallDur);
+      const ease=prog*prog; // ease-in
+      m.position.x=d.sx+(d.tx-d.sx)*prog;
+      m.position.y=d.sy+(d.ty-d.sy)*ease;
+      m.position.z=d.sz2+(d.tz-d.sz2)*prog;
+      if(prog>=1){m.position.set(d.tx,d.ty,d.tz);d.phase='bounce';d.bounceT=0;P_sim.classified++;}
+    } else if(d.phase==='bounce'){
+      d.bounceT+=dt;
+      m.position.y=d.ty+d.bounceAmp*Math.exp(-d.bounceT*6)*Math.abs(Math.sin(d.bounceT*14));
+      if(d.bounceT>.9){m.position.y=d.ty;d.phase='done';}
+    }
+  }
+}
+
+function P_loop(t=0){
+  P_raf=requestAnimationFrame(P_loop);
+  if(document.getElementById('tab-peneiracao').hidden){P_lastT=t;return;}
+  const rawDt=Math.min((t-P_lastT)/1000,.05); P_lastT=t;
+  // Gentle orbit
+  P_theta+=rawDt*.12;
+  const dist=24, cy=14;
+  P_cam.position.set(Math.sin(P_theta)*dist,cy,Math.cos(P_theta)*dist);
+  P_cam.lookAt(0,cy*.93,0);
+  // Spawn particles
+  if(P_sim.state==='running'&&P_sim.spawned<P_sim.queue.length){
+    P_sim.spawnTimer+=rawDt*P_cfg.speed*.5;
+    while(P_sim.spawnTimer>=1&&P_sim.spawned<P_sim.queue.length){
+      P_spawnParticle(P_sim.queue[P_sim.spawned]);
+      P_sim.spawned++;
+      P_sim.spawnTimer-=1;
+      P_updateSieveStatus();
+      document.getElementById('pnBadge').textContent=
+        `Classificando partícula ${P_sim.spawned} de ${P_sim.queue.length}`;
+    }
+    if(P_sim.spawned>=P_sim.queue.length) P_finishPen();
+  }
+  P_updateParticles(rawDt);
+  // Update HUD
+  document.getElementById('pnPart').textContent=P_sim.spawned;
+  document.getElementById('pnClass').textContent=P_sim.classified;
+  const activeSieve=P_sim.spawned>0?PN_SIEVES[P_sim.queue[Math.min(P_sim.spawned,P_sim.queue.length-1)]].label:'—';
+  document.getElementById('pnSieve').textContent=activeSieve;
+  document.getElementById('pnProgFill').style.width=(P_sim.spawned/Math.max(1,P_sim.queue.length)*100).toFixed(1)+'%';
+  document.getElementById('pnPhaseText').textContent=P_sim.spawned<P_sim.queue.length?`${P_sim.queue.length-P_sim.spawned} partículas restantes`:'Concluído';
+  P_renderer.render(P_scene,P_cam);
+}
+
+function P_updateSieveStatus(){
+  const counts=new Array(10).fill(0);
+  P_partData.forEach(d=>counts[d.sieveIdx]++);
+  const total=P_sim.queue.length||1;
+  const el=document.getElementById('pnSieveStatus'); el.innerHTML='';
+  counts.forEach((n,i)=>{
+    if(n===0)return;
+    const pct=(n/total*100).toFixed(1);
+    const row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:6px;font-size:11px;';
+    const dot=document.createElement('span');
+    dot.style.cssText=`width:8px;height:8px;border-radius:50%;background:#${(PN_COLORS[i]||0xc8c0b8).toString(16).padStart(6,'0')};flex-shrink:0`;
+    const bar=document.createElement('div');
+    bar.style.cssText=`flex:1;height:3px;background:var(--bg3);border-radius:2px;overflow:hidden`;
+    const fill=document.createElement('div');
+    fill.style.cssText=`height:100%;background:var(--accent);border-radius:2px;width:${pct}%;transition:width .3s`;
+    bar.appendChild(fill);
+    const lbl=document.createElement('span'); lbl.style.color='var(--fg2)'; lbl.style.fontFamily='var(--font-m)';
+    lbl.textContent=`${PN_SIEVES[i].label} ${pct}%`;
+    row.appendChild(dot); row.appendChild(lbl); row.appendChild(bar);
+    el.appendChild(row);
+  });
+}
+
+function P_finishPen(){
+  if(P_sim.state==='done')return;
+  P_sim.state='done';
+  document.getElementById('pnBtnStart').textContent='✓ Concluído';
+  document.getElementById('pnBtnStart').disabled=true;
+  document.getElementById('pnBadge').textContent=`Peneiração concluída — ${P_sim.queue.length} partículas classificadas`;
+  const passed=P_partData.filter(d=>d.sieveIdx===9).length;
+  document.getElementById('pnPassed').textContent=passed;
+  P_updateGradTable();
+}
+
+// Peneiração controls
+document.getElementById('pnBtnStart').addEventListener('click',()=>{
+  if(P_sim.state!=='idle')return;
+  P_cfg.mix=document.getElementById('pnSelMix').value;
+  P_cfg.count=parseInt(document.getElementById('pnSelCount').value);
+  P_cfg.speed=parseInt(document.getElementById('pnSlSpeed').value);
+  P_sim.queue=P_buildQueue(); P_sim.spawned=0; P_sim.classified=0; P_sim.spawnTimer=0;
+  P_sim.state='running';
+  document.getElementById('pnBtnStart').textContent='⏸ Executando…';
+  document.getElementById('pnBtnStart').disabled=true;
+  document.getElementById('pnBadge').textContent='Iniciando peneiração…';
+  document.getElementById('pnTotPart').textContent=P_sim.queue.length;
+});
+
+document.getElementById('pnBtnReset').addEventListener('click',P_doReset);
+function P_doReset(){
+  P_sim.state='idle'; P_sim.spawned=0; P_sim.classified=0; P_sim.spawnTimer=0; P_sim.queue=[];
+  P_sieveCounts=new Array(10).fill(0);
+  P_partMeshes.forEach(m=>P_scene.remove(m)); P_partMeshes=[]; P_partData=[];
+  P_cfg.mix=document.getElementById('pnSelMix').value;
+  P_cfg.count=parseInt(document.getElementById('pnSelCount').value);
+  P_cfg.speed=parseInt(document.getElementById('pnSlSpeed').value);
+  document.getElementById('pnBtnStart').textContent='▶ Iniciar';
+  document.getElementById('pnBtnStart').disabled=false;
+  document.getElementById('pnBadge').textContent='Aguardando início da peneiração';
+  document.getElementById('pnPhaseText').textContent='Aguardando início';
+  document.getElementById('pnProgFill').style.width='0%';
+  document.getElementById('pnPart').textContent='0';
+  document.getElementById('pnClass').textContent='0';
+  document.getElementById('pnSieve').textContent='—';
+  document.getElementById('pnPassed').textContent='0';
+  document.getElementById('pnTotPart').textContent=P_cfg.count;
+  document.getElementById('pnSieveStatus').innerHTML='';
+  P_updateGradChart(); P_updateGradTable();
+}
+
+document.getElementById('pnSelMix').addEventListener('change',()=>{if(P_sim.state==='idle'){P_cfg.mix=document.getElementById('pnSelMix').value;P_updateGradChart();P_updateGradTable();}});
+document.getElementById('pnSlSpeed').addEventListener('input',e=>{P_cfg.speed=parseInt(e.target.value);const n={1:'Muito lenta',2:'Lenta',3:'Normal',4:'Rápida',5:'Rápida',6:'Acelerada',7:'Acelerada',8:'Máxima'};document.getElementById('pnLblSpeed').textContent=n[P_cfg.speed];});
+document.getElementById('pnSelCount').addEventListener('change',e=>{if(P_sim.state==='idle'){P_cfg.count=parseInt(e.target.value);document.getElementById('pnTotPart').textContent=P_cfg.count;}});
+
+// ── Gradation chart ──────────────────────────────────────
+let P_chart=null;
+function P_updateGradChart(){
+  const grad=GRADS[P_cfg.mix||document.getElementById('pnSelMix').value];
+  const labels=grad.pts.map(p=>p[0].toString());
+  const passing=grad.pts.map(p=>p[1]);
+  const minSpec=grad.pts.map(p=>p[2]);
+  const maxSpec=grad.pts.map(p=>p[3]);
+  if(P_chart)P_chart.destroy();
+  P_chart=new Chart(document.getElementById('chartGrad').getContext('2d'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Faixa Mín.',data:minSpec,borderColor:'rgba(255,124,32,0.3)',backgroundColor:'rgba(255,124,32,0.06)',fill:'+1',tension:.35,pointRadius:0,borderWidth:1,borderDash:[4,2]},
+      {label:'Faixa Máx.',data:maxSpec,borderColor:'rgba(255,124,32,0.3)',backgroundColor:'transparent',fill:false,tension:.35,pointRadius:0,borderWidth:1,borderDash:[4,2]},
+      {label:'Curva do projeto',data:passing,borderColor:'#00d4ff',backgroundColor:'rgba(0,212,255,0.08)',fill:false,tension:.35,pointBackgroundColor:'#00d4ff',pointRadius:4,borderWidth:2.5},
+    ]},
+    options:{responsive:true,interaction:{mode:'index',intersect:false},animation:{duration:300},
+      plugins:{legend:{labels:{color:'#7a90aa',font:{family:'Inter',size:11},padding:12}},tooltip:{backgroundColor:'#111820',titleColor:'#e2eaf4',bodyColor:'#7a90aa',borderColor:'#1e2d40',borderWidth:1,padding:10,callbacks:{title:items=>'Peneira: '+items[0].label+' mm'}}},
+      scales:{x:{reverse:false,title:{display:true,text:'Abertura da Peneira (mm)',color:'#7a90aa',font:{size:10}},ticks:{color:'#7a90aa',font:{family:'JetBrains Mono',size:10}},grid:{color:'#0d1f2f'}},y:{min:0,max:100,title:{display:true,text:'% Passando',color:'#7a90aa',font:{size:10}},ticks:{color:'#7a90aa',font:{family:'JetBrains Mono',size:10},callback:v=>v+'%'},grid:{color:'#0d1f2f'}}}}
+  });
+}
+
+function P_updateGradTable(){
+  const mix=P_cfg.mix||document.getElementById('pnSelMix').value;
+  const grad=GRADS[mix];
+  const tbody=document.getElementById('pnTBody'); tbody.innerHTML='';
+  // Build % passing and retained from data
+  let prevPassing=100;
+  let accumRetained=0;
+  // Add rows from top to bottom sieve
+  PN_SIEVES.forEach((s,i)=>{
+    const pt=s.mm===0?null:grad.pts.find(p=>Math.abs(p[0]-s.mm)<.001);
+    const passing=pt?pt[1]:0;
+    const retParcial=s.mm===0?prevPassing:(prevPassing-passing);
+    accumRetained+=retParcial;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${s.label}</td><td>${s.mm||'—'}</td><td>${retParcial.toFixed(1)}</td><td>${accumRetained.toFixed(1)}</td><td>${(100-accumRetained).toFixed(1)}</td>`;
+    tbody.appendChild(tr);
+    prevPassing=s.mm===0?0:passing;
+  });
+}
 </script>
